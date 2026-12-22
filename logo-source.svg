@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Eigenes Motiv: stilisiertes Mammut auf einem Wanderweg. Kein Logo des Veranstalters. -->
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="#2f2419"/>
+  <!-- Weg -->
+  <path d="M28 214 C 80 196, 150 222, 228 200" fill="none" stroke="#e0a458" stroke-width="7"
+        stroke-linecap="round" stroke-dasharray="2 16"/>
+  <!-- Mammut -->
+  <g fill="#c98b4a">
+    <!-- Rücken mit Buckel -->
+    <path d="M62 150 C 58 104, 92 72, 136 74 C 158 62, 186 68, 196 92 C 206 112, 202 136, 192 150 Z"/>
+    <!-- Beine -->
+    <rect x="70" y="140" width="24" height="46" rx="9"/>
+    <rect x="102" y="144" width="22" height="42" rx="9"/>
+    <rect x="142" y="144" width="22" height="42" rx="9"/>
+    <rect x="170" y="140" width="24" height="46" rx="9"/>
+    <!-- Rüssel -->
+    <path d="M192 104 C 214 112, 218 140, 210 168 C 208 176, 198 176, 198 168 C 202 146, 200 128, 186 120 Z"/>
+    <!-- Schwanz -->
+    <path d="M64 118 C 52 122, 48 132, 50 142" fill="none" stroke="#c98b4a" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <!-- Fell-Akzent -->
+  <path d="M96 92 C 112 84, 132 82, 150 86" fill="none" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/>
+  <!-- Stoßzahn -->
+  <path d="M184 126 C 196 156, 224 158, 232 136" fill="none" stroke="#f4ead8" stroke-width="9" stroke-linecap="round"/>
+  <!-- Auge -->
+  <circle cx="178" cy="98" r="5" fill="#2f2419"/>
+</svg>

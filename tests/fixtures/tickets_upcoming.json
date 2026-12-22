@@ -1,0 +1,85 @@
+{
+  "success": true,
+  "data": {
+    "tickets": [
+      {
+        "id": 9000,
+        "eventId": 142,
+        "eventName": "Mammutmarsch Potsdam - 30/50 KM",
+        "eventDate": "2027-02-27T00:00:00.000Z",
+        "eventCity": "Potsdam",
+        "eventAddress": "Start- und Zielort: Neuer Lustgarten Potsdam, Henning-von-Tresckow-Straße 13, 14467 Potsdam",
+        "distance": 30,
+        "status": "ACTIVE",
+        "certificateFinishTime": null,
+        "startingGroup": {
+          "name": "Startgruppe 24",
+          "time": "10:00"
+        },
+        "event": {
+          "id": 142,
+          "description": "<p>Datum:<strong> 27.02.2027</strong></p>\n<p>Uhrzeit:<strong><strong> in Startgruppen,</strong></strong> die voraussichtlichen Start-Zeitfenster werden noch bekannt gegeben</p>\n<p>Start- &amp; Zielort: <strong>Neuer Lustgarten Potsdam, Henning-von-Tresckow-Straße 13, 14467 Potsdam</strong></p>\n<p><strong>Infos zum Event:</strong></p>\n<p>Potsdam kennen einige von euch schon von unseren 75 KM- und 100 KM-Märschen. Doch diesmal wird es anders: Am 27. Februar 2027 bekommt Potsdam seinen eigenen Mammutmarsch über 30 KM und 50 KM – mit einer neuen Strecke und ganz neuen Perspektiven auf die Stadt.</p>\n<p>Denn Potsdam hat einiges zu bieten. Prachtvolle Schlösser und weitläufige Parks, Seen und Flüsse, überraschend viel Natur – und ziemlich viele Kilometer dazwischen. Auf unserer neuen Strecke erlebst du Potsdam zu Fuß und entdeckst dabei Seiten der Stadt, an denen du sonst vielleicht einfach vorbeigefahren wärst.</p>\n<p>Was dich dabei erwartet? Ein Tag, an dem du morgens am Neuen Lustgarten, nur wenige Minuten vom Potsdamer Hauptbahnhof entfernt, losgehst und noch nicht weißt, wie sich dein Körper 30 oder 50 Kilometer später anfühlen wird. Ein Tag, an dem irgendwann die Beine schwerer werden, die Kilometer länger und aus „Mal schauen, ob ich das packe“ nur noch ein Gedanke wird: WEITER GEHT'S. Denn genau darum geht es beim Mammutmarsch. Nicht um Bestzeiten und nicht darum, schneller zu sein als die anderen. Sondern darum, herauszufinden, wie weit du gehen kannst, wenn dein Kopf längst anfängt, dir etwas anderes zu erzählen.</p>\n<p>Und wenn du am Ende wieder am Neuen Lustgarten ins Ziel kommst, hast du Potsdam nicht nur aus einer völlig neuen Perspektive kennengelernt. Du hast wahrscheinlich auch wieder ein bisschen mehr darüber gelernt, was eigentlich alles in dir steckt.</p>\n<p>Am 27. Februar 2027 ist Potsdam bereit für seinen eigenen Mammutmarsch. Bist du es auch?</p>"
+        }
+      },
+      {
+        "id": 9001,
+        "eventId": 115,
+        "eventName": "Mammutmarsch Mannheim - 30/42/60 KM",
+        "eventDate": "2027-03-27T00:00:00.000Z",
+        "eventCity": "Mannheim",
+        "eventAddress": "Start/Ziel: Ehrenhof Schloss Mannheim, Bismarckstraße, 68161 Mannheim",
+        "distance": 30,
+        "status": "ACTIVE",
+        "certificateFinishTime": null,
+        "startingGroup": {
+          "name": "30KM: Startgruppe 21",
+          "time": "09:30"
+        },
+        "event": {
+          "id": 115,
+          "description": "<p>Datum: <strong>27.03.2027</strong></p>\n<p>Uhrzeit:&nbsp;<strong>in Startgruppen</strong>, voraussichtlich <strong>zwischen 06:15 Uhr und 07:45 Uhr (60 KM)</strong>, <strong>zwischen 06:15 Uhr und 08:30 Uhr (42 KM)</strong> sowie <strong>zwischen 08:15 Uhr und 11:30 Uhr (30 KM)</strong>.<br />&nbsp;<br />Start- &amp; Zielort: <strong>Ehrenhof Schloss Mannheim, Bismarckstraße, 68161 Mannheim</strong></p>\n<p><strong>Infos zum Event:</strong><br /><p>+++ NEU: Jetzt auch mit 30 KM-Strecke! +++</p><br />Packt eure Wanderschuhe ein, denn am 27. März 2027 geht der Mammutmarsch in Mannheim in die nächste Runde! Neben den beliebten 42 KM- und 60 KM-Strecken wartet erstmals auch die 30 KM-Distanz auf euch!</p>\n<p>Start und Ziel ist wieder das beeindruckende Schloss Mannheim, mitten im Herzen der Stadt. Von dort aus führt euch die Route entlang des Rheins, durch malerische Auenlandschaften und hinein in die Natur Baden-Württembergs.</p>\n<p>Was euch erwartet: Einzigartige Highlights wie das historische Schloss Mannheim, die wunderschöne Rheinpromenade und der grüne Dossenwald.</p>\n<p>Erlebt die Vielfalt zwischen Rhein und Neckar, spürt den Teamgeist auf der Strecke und lasst euch vom besonderen Flair dieser Region verzaubern.</p>\n<p>Egal, ob ihr euch für 30, 42 oder 60 Kilometer entscheidet – der Mammutmarsch Mannheim 2026 wird euer ganz persönliches Abenteuer.</p>"
+        }
+      },
+      {
+        "id": 9002,
+        "eventId": 188,
+        "eventName": "Mammothmarch Liverpool - 20/30 MI",
+        "eventDate": "2027-07-17T00:00:00.000Z",
+        "eventCity": "Liverpool",
+        "eventAddress": "to be announced",
+        "distance": 20,
+        "status": "ACTIVE",
+        "certificateFinishTime": null,
+        "startingGroup": null,
+        "event": {
+          "id": 188,
+          "description": "<h2><span style=\"font-family: Arial, sans-serif; color: rgb(0, 0, 0); font-size: 11pt;\">Liverpool, are you ready for Mammothmarch? 🦣</span></h2><p><span style=\"font-family: Arial, sans-serif; color: rgb(0, 0, 0); font-size: 11pt;\">For the very first time, Mammothmarch is coming to the UK – and Liverpool is one of our exciting new destinations!</span></p><p><span style=\"font-family: Arial, sans-serif; color: rgb(0, 0, 0); font-size: 11pt;\">Known around the world for The Beatles and its legendary football culture, Liverpool has so much more to offer than you might expect. Get ready to discover a whole new side of this vibrant city, with some incredible urban hiking spots waiting to be explored.</span></p><p><span style=\"font-family: Arial, sans-serif; color: rgb(0, 0, 0); font-size: 11pt;\">On 17 July 2027, we'll take you on an unforgettable journey across Liverpool. Follow scenic canals, explore peaceful green spaces and discover the beautiful countryside beyond the city. From the bustling city centre to the quieter outskirts, our routes will show you just how diverse Liverpool really is.</span></p><p><span style=\"font-family: Arial, sans-serif; color: rgb(0, 0, 0); font-size: 11pt;\">Experience the many faces of this fascinating city, where urban life meets nature in the most unexpected places. Along the way, you might just find yourself wondering: Is this really Liverpool?</span></p><p><span style=\"font-family: Arial, sans-serif; color: rgb(0, 0, 0); font-size: 11pt;\">Get ready to challenge yourself, push your limits and discover what you're truly capable of. And once you've made it, your well-earned medal, certificate, finisher wristband and a refreshing cold drink will be waiting for you at the finish line. You've earned every bit of it!</span></p><p><span style=\"font-family: Arial, sans-serif; color: rgb(0, 0, 0); font-size: 11pt;\">Liverpool, are you ready to make Mammothmarch history? 🦣💛</span></p>"
+        }
+      },
+      {
+        "id": 9003,
+        "eventId": 190,
+        "eventName": "Adventsmarsch Nürnberg",
+        "eventDate": "2027-12-04T00:00:00.000Z",
+        "eventCity": "Nürnberg",
+        "eventAddress": "Start/Ziel: Jedermannsportplatz, Hermann-Böhm-Straße, 90471 Nürnberg",
+        "distance": 24,
+        "status": "ACTIVE",
+        "certificateFinishTime": null,
+        "startingGroup": null,
+        "event": {
+          "id": 190,
+          "description": "<p>Hast du Lust, die Vorweihnachtszeit einmal ganz neu zu erleben? Bei unserem ersten Mammutmarsch Adventsmarsch wanderst du am 4. Dezember 2027 gemeinsam mit der Herde rund um die Nürnberger Altstadt, eine der schönsten Altstädte Deutschlands. Unser neuer Adventsmarsch hebt sich bewusst von unseren klassischen Events ab. Wir verbinden die gemütliche Vorweihnachtszeit mit dem Gemeinschaftsgefühl der Herde und der besonderen Atmosphäre Nürnbergs.<br><br>Hinter dem ersten Mammutmarsch Adventsmarsch steckt eine besondere Idee: Die 24 Kilometer stehen für die 24 Türchen des Adventskalenders. Statt Schokolade wartet hinter jedem Kilometer ein Stück Nürnberg, ein neuer Ausblick und ein bisschen mehr Weihnachtszauber. Unsere vier Veranstaltungspunkte – der Start, Verpflegungspunkt 1, Verpflegungspunkt 2 und das Ziel – stehen für die vier Lichter des Adventskranzes. Mit jedem Etappenziel zündest du symbolisch ein weiteres Licht an, bis am Ende alle vier leuchten.<br><br><strong>Das erwartet dich</strong></p><ul><li><p><strong>Exklusives Überraschungs-Goodie:</strong> Jedes Mammut bekommt ein ganz besonderes Geschenk, das es nur beim Adventsmarsch gibt. Was es ist? Das bleibt erstmal unser Geheimnis. Vorfreude ist schließlich die schönste Freude!</p></li><li><p><strong>Exklusive Sondermedaille:</strong> Eine eigens gestaltete Finisher-Medaille, die es bei keinem anderen Mammutmarsch gibt.</p></li><li><p><strong>Limitiertes Adventsshirt: </strong>Alle Jahre wieder? Dieses Shirt nicht! Unser Funktionsshirt mit eigenem, weihnachtlichem Design gibt es nur beim Adventsmarsch 2027.</p></li><li><p><strong>Weihnachtliche Verpflegung:</strong> Heiße Getränke und weihnachtliche Snacks, die dich unterwegs versorgen.</p></li><li><p><strong>Nürnberger Weihnachtsromantik:</strong> Die einzigartige Atmosphäre der Stadt in der Adventszeit.</p></li></ul><p>Während andere es sich auf dem Sofa gemütlich machen, ziehst du die Wanderschuhe an und machst dir selbst das schönste Geschenk: ein Abenteuer, das es so noch nie gab. 24 Kilometer im Dezember sind kein Spaziergang, und genau deshalb gehen wir sie zusammen. Wenn du mit roten Wangen und warmem Herzen ins Ziel kommst und dir deine einzigartige Medaille umgehängt wird, weißt du: Das war kein gewöhnlicher Dezembertag, sondern die Premiere eines Events, von dem du noch lange erzählen wirst.<br><br>Sichere dir jetzt deinen Platz und mach die Adventszeit zu deinem Abenteuer!</p>"
+        }
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 100,
+      "total": 4,
+      "totalPages": 1,
+      "hasNextPage": false,
+      "hasPrevPage": false
+    }
+  }
+}

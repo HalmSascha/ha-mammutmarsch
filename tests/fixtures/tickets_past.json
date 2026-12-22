@@ -1,0 +1,63 @@
+{
+  "success": true,
+  "data": {
+    "tickets": [
+      {
+        "id": 8000,
+        "eventId": 124,
+        "eventName": "Mammutmarsch Bremen - 30/55 KM",
+        "eventDate": "2026-09-05T00:00:00.000Z",
+        "eventCity": "Bremen",
+        "eventAddress": "Start/Ziel: Messe Bremen, Bürgerweide 10, 28215 Bremen Anreiseinformationen In Bremen mit dabei: Sportograf! Hier kannst du dich registrieren und erhältst eine Nachricht, sobald die Bilder online sind: Sportograf-Registrierung",
+        "distance": 30,
+        "status": "ACTIVE",
+        "certificateFinishTime": "5:35",
+        "startingGroup": null
+      },
+      {
+        "id": 8001,
+        "eventId": 114,
+        "eventName": "Mammutmarsch Wien - 30/50 KM",
+        "eventDate": "2026-04-11T00:00:00.000Z",
+        "eventCity": "Wien",
+        "eventAddress": "Start/Ziel: WLV Leichtathletikverband, Meiereistraße 18, 1020 Wien, Österreich In Wien mit dabei: Sportograf! Hier kannst du dich registrieren und erhältst eine Nachricht, sobald die Bilder online sind: Sportograf-Registrierung",
+        "distance": 30,
+        "status": "ACTIVE",
+        "certificateFinishTime": "6:00",
+        "startingGroup": null
+      },
+      {
+        "id": 8002,
+        "eventId": 97,
+        "eventName": "Mammutmarsch Rhein-Main - 30/42/55 KM",
+        "eventDate": "2025-08-23T00:00:00.000Z",
+        "eventCity": "Wiesbaden",
+        "eventAddress": "Start/Ziel: Bowling Green, Kurhausplatz 1, 65189 Wiesbaden",
+        "distance": 55,
+        "status": "ACTIVE",
+        "certificateFinishTime": "2:38",
+        "startingGroup": null
+      },
+      {
+        "id": 8099,
+        "eventId": 1,
+        "eventName": "Mammutmarsch Hannover - 30/42/55 KM",
+        "eventDate": "2026-09-26T00:00:00.000Z",
+        "eventCity": "Hannover",
+        "eventAddress": "Start/Ziel: Neues Rathaus, Trammplatz 2, 30159 Hannover",
+        "distance": 30,
+        "status": "ACTIVE",
+        "certificateFinishTime": null,
+        "startingGroup": null
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 100,
+      "total": 4,
+      "totalPages": 1,
+      "hasNextPage": false,
+      "hasPrevPage": false
+    }
+  }
+}

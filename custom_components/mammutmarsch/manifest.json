@@ -1,0 +1,21 @@
+{
+  "domain": "mammutmarsch",
+  "name": "Mammutmarsch",
+  "after_dependencies": [
+    "frontend"
+  ],
+  "codeowners": [
+    "@HalmSascha"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/HalmSascha/ha-mammutmarsch",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/HalmSascha/ha-mammutmarsch/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

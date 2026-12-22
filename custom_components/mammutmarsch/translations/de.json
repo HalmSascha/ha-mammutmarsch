@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mammutmarsch",
+        "description": "Für die öffentlichen Events ist kein Konto nötig. Mit E-Mail-Adresse und Passwort deines mammutmarsch.de-Kontos kommen deine Tickets, Startgruppen und Zielzeiten dazu. Das Passwort wird einmal für ein Login-Token verwendet und nicht gespeichert.",
+        "data": {
+          "email": "E-Mail (optional)",
+          "password": "Passwort (optional)",
+          "locale": "Länderseite"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Erneut anmelden",
+        "description": "Die Mammutmarsch-Anmeldung für {email} ist abgelaufen. Gib dein Passwort erneut ein. Die öffentlichen Events werden in der Zwischenzeit weiter aktualisiert.",
+        "data": {
+          "password": "Passwort"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "E-Mail oder Passwort ist falsch.",
+      "cannot_connect": "Die Mammutmarsch-Server sind nicht erreichbar.",
+      "unknown": "Unerwarteter Fehler, siehe Log.",
+      "incomplete_login": "E-Mail und Passwort beide angeben oder beide leer lassen."
+    },
+    "abort": {
+      "already_configured": "Dieses Konto (oder die öffentliche Eventliste) ist schon eingerichtet.",
+      "reauth_successful": "Erneut angemeldet.",
+      "wrong_account": "Das ist ein anderes Konto als das eingerichtete."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Mammutmarsch-Optionen",
+        "data": {
+          "scan_interval": "Abfrageintervall in Sekunden (mindestens 900)",
+          "locale": "Länderseite"
+        }
+      }
+    }
+  },
+  "selector": {
+    "locale": {
+      "options": {
+        "de": "Deutschland (mammutmarsch.de, alle Events)",
+        "en": "Großbritannien (nur UK-Events)",
+        "dk": "Dänemark (in Dänemark angebotene Events)",
+        "es": "Spanien (nur spanische Events)",
+        "se": "Schweden (in Schweden angebotene Events)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_event": {
+        "name": "Nächstes Event"
+      },
+      "events": {
+        "name": "Anzahl Events"
+      },
+      "next_march": {
+        "name": "Nächster eigener Marsch"
+      },
+      "days_until_next_march": {
+        "name": "Tage bis zum nächsten Marsch"
+      },
+      "registrations": {
+        "name": "Anmeldungen"
+      },
+      "last_result": {
+        "name": "Letzte Zielzeit"
+      }
+    },
+    "calendar": {
+      "events": {
+        "name": "Events"
+      },
+      "my_marches": {
+        "name": "Meine Märsche"
+      }
+    }
+  }
+}

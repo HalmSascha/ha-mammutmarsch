@@ -1,0 +1,85 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mammutmarsch",
+        "description": "Public events need no account. Enter the e-mail address and password of your mammutmarsch.de account to also see your own tickets, starting groups and finish times. The password is used once to obtain a login token and is not stored.",
+        "data": {
+          "email": "E-mail (optional)",
+          "password": "Password (optional)",
+          "locale": "Country site"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "description": "The Mammutmarsch login for {email} has expired. Enter your password again. Public events keep updating in the meantime.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "E-mail or password is wrong.",
+      "cannot_connect": "Could not reach the Mammutmarsch servers.",
+      "unknown": "Unexpected error, see the log.",
+      "incomplete_login": "Enter both e-mail and password, or leave both empty."
+    },
+    "abort": {
+      "already_configured": "This account (or the public event list) is already set up.",
+      "reauth_successful": "Signed in again.",
+      "wrong_account": "This is a different account than the one configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Mammutmarsch options",
+        "data": {
+          "scan_interval": "Poll interval in seconds (minimum 900)",
+          "locale": "Country site"
+        }
+      }
+    }
+  },
+  "selector": {
+    "locale": {
+      "options": {
+        "de": "Germany (mammutmarsch.de, all events)",
+        "en": "United Kingdom (UK events only)",
+        "dk": "Denmark (events offered in Denmark)",
+        "es": "Spain (Spanish events only)",
+        "se": "Sweden (events offered in Sweden)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_event": {
+        "name": "Next event"
+      },
+      "events": {
+        "name": "Number of events"
+      },
+      "next_march": {
+        "name": "Next own march"
+      },
+      "days_until_next_march": {
+        "name": "Days until next march"
+      },
+      "registrations": {
+        "name": "Registrations"
+      },
+      "last_result": {
+        "name": "Last finish time"
+      }
+    },
+    "calendar": {
+      "events": {
+        "name": "Events"
+      },
+      "my_marches": {
+        "name": "My marches"
+      }
+    }
+  }
+}

@@ -1,0 +1,342 @@
+"""Config flow, setup and entity tests against a mocked backend."""
+from __future__ import annotations
+
+import copy
+from datetime import timedelta
+from unittest.mock import patch
+
+import pytest
+from freezegun.api import FrozenDateTimeFactory
+from homeassistant import config_entries
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_capture_events,
+    async_fire_time_changed,
+)
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+
+from custom_components.mammutmarsch.const import (
+    API_BASE,
+    CONF_LOCALE,
+    CONF_REFRESH_TOKEN,
+    CONF_USER_ID,
+    DOMAIN,
+    EVENT_CHANGED,
+)
+
+from .conftest import load
+
+EVENTS_URL = f"{API_BASE}/events?page=1&limit=100&status=ACTIVE"
+UPCOMING_URL = f"{API_BASE}/tickets/?page=1&limit=100&upcomingOnly=true"
+PAST_URL = f"{API_BASE}/tickets/?page=1&limit=100&pastOnly=true"
+LOGIN_URL = f"{API_BASE}/users/login"
+REFRESH_URL = f"{API_BASE}/users/refresh-token"
+TODAY = "2026-12-22 12:00:00+01:00"
+
+
+def _session(access: str, refresh: str) -> dict:
+    return {"success": True, "user": {"id": 4711}, "session": {"accessToken": access, "refreshToken": refresh}}
+
+
+def _mock_public(aioclient_mock: AiohttpClientMocker, events=None) -> None:
+    aioclient_mock.get(EVENTS_URL, json=events or load("events.json"))
+
+
+def _mock_login(aioclient_mock: AiohttpClientMocker, refresh_to: str = "rt-2") -> None:
+    aioclient_mock.post(REFRESH_URL, json=_session("at-2", refresh_to))
+    aioclient_mock.get(UPCOMING_URL, json=load("tickets_upcoming.json"))
+    aioclient_mock.get(PAST_URL, json=load("tickets_past.json"))
+
+
+def _login_entry(hass: HomeAssistant) -> MockConfigEntry:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id="4711",
+        title="Mammutmarsch (erika@example.com)",
+        data={
+            CONF_EMAIL: "erika@example.com",
+            CONF_USER_ID: 4711,
+            CONF_REFRESH_TOKEN: "rt-1",
+            CONF_LOCALE: "de",
+        },
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+@pytest.fixture(autouse=True)
+def _today(freezer: FrozenDateTimeFactory) -> None:
+    freezer.move_to(TODAY)
+
+
+async def test_public_flow(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    _mock_public(aioclient_mock)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.FORM
+    with patch("custom_components.mammutmarsch.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_LOCALE: "de"}
+        )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Mammutmarsch"
+    assert result["data"] == {CONF_LOCALE: "de"}
+    assert result["result"].unique_id == "public"
+    # x-locale header is always sent.
+    assert aioclient_mock.mock_calls[0][3]["x-locale"] == "de"
+
+
+async def test_login_flow_stores_token_not_password(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    _mock_public(aioclient_mock)
+    aioclient_mock.post(LOGIN_URL, json=_session("at-1", "rt-1"))
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    with patch("custom_components.mammutmarsch.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_EMAIL: " erika@example.com ", CONF_PASSWORD: "secret", CONF_LOCALE: "de"},
+        )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    data = result["data"]
+    assert data[CONF_REFRESH_TOKEN] == "rt-1"
+    assert data[CONF_USER_ID] == 4711
+    assert data[CONF_EMAIL] == "erika@example.com"
+    assert "secret" not in str(data)
+    assert result["result"].unique_id == "4711"
+    login_call = next(c for c in aioclient_mock.mock_calls if str(c[1]) == LOGIN_URL)
+    assert login_call[2] == {"email": "erika@example.com", "password": "secret"}
+
+
+async def test_flow_errors(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    _mock_public(aioclient_mock)
+    aioclient_mock.post(LOGIN_URL, status=401, json={"success": False})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_EMAIL: "erika@example.com", CONF_LOCALE: "de"}
+    )
+    assert result["errors"] == {"base": "incomplete_login"}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_EMAIL: "erika@example.com", CONF_PASSWORD: "wrong", CONF_LOCALE: "de"},
+    )
+    assert result["errors"] == {"base": "invalid_auth"}
+    # The password is never echoed back into the form.
+    schema_defaults = {
+        str(k): getattr(k, "description", None) for k in result["data_schema"].schema
+    }
+    assert "wrong" not in str(schema_defaults)
+
+
+async def test_cannot_connect(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    aioclient_mock.get(EVENTS_URL, status=502, text="bad gateway")
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_LOCALE: "de"})
+    assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_setup_with_login(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    _mock_public(aioclient_mock)
+    _mock_login(aioclient_mock)
+    entry = _login_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+
+    # Rotated refresh token is stored, without reloading the entry.
+    assert entry.data[CONF_REFRESH_TOKEN] == "rt-2"
+    assert entry.state is ConfigEntryState.LOADED
+    ticket_call = next(c for c in aioclient_mock.mock_calls if str(c[1]) == UPCOMING_URL)
+    assert ticket_call[3]["Authorization"] == "Bearer at-2"
+
+    next_event = hass.states.get("sensor.mammutmarsch_next_event")
+    assert next_event.state == "2027-02-13"
+    assert next_event.attributes["event_name"] == "Mammutmarsch Valencia"
+    assert next_event.attributes["entity_picture"].startswith("https://")
+
+    next_march = hass.states.get("sensor.mammutmarsch_next_own_march")
+    assert next_march.state == "2027-02-27"
+    assert next_march.attributes["starting_group"] == "Startgruppe 24"
+    assert next_march.attributes["start_time"] == "10:00"
+    assert hass.states.get("sensor.mammutmarsch_days_until_next_march").state == "67"
+    assert hass.states.get("sensor.mammutmarsch_registrations").state == "4"
+    assert hass.states.get("sensor.mammutmarsch_registrations").attributes["without_starting_group"] == 2
+    assert hass.states.get("sensor.mammutmarsch_last_finish_time").state == "5:35"
+    assert hass.states.get("sensor.mammutmarsch_number_of_events").state == "9"
+
+    assert hass.states.get("calendar.mammutmarsch_events").attributes["message"].startswith(
+        "Mammutmarsch Valencia"
+    )
+    mine = hass.states.get("calendar.mammutmarsch_my_marches")
+    assert mine.attributes["message"] == "Mammutmarsch Potsdam 30 km · Startgruppe 24, 10:00"
+    assert mine.attributes["location"].startswith("Neuer Lustgarten Potsdam")
+
+
+async def test_public_only_has_no_ticket_entities(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    _mock_public(aioclient_mock)
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="public", data={CONF_LOCALE: "de"})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.mammutmarsch_next_event") is not None
+    assert hass.states.get("sensor.mammutmarsch_registrations") is None
+    assert hass.states.get("calendar.mammutmarsch_my_marches") is None
+    assert not any("tickets" in str(c[1]) for c in aioclient_mock.mock_calls)
+
+
+async def test_expired_login_keeps_events_and_starts_reauth(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    _mock_public(aioclient_mock)
+    aioclient_mock.post(REFRESH_URL, status=401, json={"error": "invalid"})
+    entry = _login_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.states.get("sensor.mammutmarsch_next_event").state == "2027-02-13"
+    flows = hass.config_entries.flow.async_progress()
+    assert [f["context"]["source"] for f in flows] == ["reauth"]
+    assert "tickets" in entry.runtime_data.data.errors
+
+
+async def test_reauth_flow(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    _mock_public(aioclient_mock)
+    aioclient_mock.post(LOGIN_URL, json=_session("at-9", "rt-9"))
+    entry = _login_entry(hass)
+    result = await entry.start_reauth_flow(hass)
+    assert result["step_id"] == "reauth_confirm"
+    with patch("custom_components.mammutmarsch.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_PASSWORD: "new"}
+        )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reauth_successful"
+    assert entry.data[CONF_REFRESH_TOKEN] == "rt-9"
+
+
+async def test_empty_or_capped_event_list_fails(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    events = load("events.json")
+    events["data"]["pagination"]["total"] = 35  # 9 delivered, 35 claimed
+    _mock_public(aioclient_mock, events)
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="public", data={CONF_LOCALE: "de"})
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+
+    aioclient_mock.clear_requests()
+    empty = {"success": True, "data": {"events": [], "pagination": {"total": 0, "hasNextPage": False}}}
+    _mock_public(aioclient_mock, empty)
+    entry2 = MockConfigEntry(domain=DOMAIN, unique_id="public2", data={CONF_LOCALE: "de"})
+    entry2.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry2.entry_id)
+    assert entry2.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_pagination_follows_pages(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    full = load("events.json")["data"]["events"]
+    page1 = {"data": {"events": full[:5], "pagination": {"total": 9, "hasNextPage": True}}}
+    page2 = {"data": {"events": full[5:], "pagination": {"total": 9, "hasNextPage": False}}}
+    aioclient_mock.get(EVENTS_URL, json=page1)
+    aioclient_mock.get(f"{API_BASE}/events?page=2&limit=100&status=ACTIVE", json=page2)
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="public", data={CONF_LOCALE: "de"})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert hass.states.get("sensor.mammutmarsch_number_of_events").state == "9"
+
+
+async def test_change_events_after_baseline(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory
+) -> None:
+    _mock_public(aioclient_mock)
+    _mock_login(aioclient_mock)
+    entry = _login_entry(hass)
+    captured = async_capture_events(hass, EVENT_CHANGED)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert captured == []  # baseline
+
+    upcoming = copy.deepcopy(load("tickets_upcoming.json"))
+    liverpool = next(t for t in upcoming["data"]["tickets"] if "Liverpool" in t["eventName"])
+    liverpool["startingGroup"] = {"name": "Startgruppe 3", "time": "07:10"}
+    aioclient_mock.clear_requests()
+    _mock_public(aioclient_mock)
+    aioclient_mock.post(REFRESH_URL, json=_session("at-3", "rt-3"))
+    aioclient_mock.get(UPCOMING_URL, json=upcoming)
+    aioclient_mock.get(PAST_URL, json=load("tickets_past.json"))
+
+    freezer.tick(timedelta(hours=2))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+
+    assert [(e.data["kind"], e.data["name"], e.data["new"]) for e in captured] == [
+        ("starting_group_changed", "Mammutmarsch Liverpool", "Startgruppe 3, 07:10")
+    ]
+
+
+async def test_websocket_and_calendar(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, hass_ws_client
+) -> None:
+    _mock_public(aioclient_mock)
+    _mock_login(aioclient_mock)
+    entry = _login_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "mammutmarsch/data"})
+    msg = await client.receive_json()
+    assert msg["success"]
+    result = msg["result"]
+    assert result["has_login"] is True
+    assert len(result["events"]) == 9
+    mannheim = next(e for e in result["events"] if e["name"] == "Mammutmarsch Mannheim")
+    assert mannheim["ticket"]["starting_group"] == "30KM: Startgruppe 21"
+    assert mannheim["start_times_complete"] is True
+    assert {r["finish_time"] for r in result["results"]} == {"5:35", "6:00", "2:38", None}
+    assert "refresh_token" not in str(result)
+
+    events = await hass.services.async_call(
+        "calendar",
+        "get_events",
+        {"start_date_time": "2027-03-01T00:00:00", "end_date_time": "2027-03-31T00:00:00"},
+        target={"entity_id": "calendar.mammutmarsch_my_marches"},
+        blocking=True,
+        return_response=True,
+    )
+    summaries = [e["summary"] for e in events["calendar.mammutmarsch_my_marches"]["events"]]
+    assert summaries == ["Mammutmarsch Mannheim 30 km · 30KM: Startgruppe 21, 09:30"]
+
+
+async def test_diagnostics_redacts_login(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    from custom_components.mammutmarsch.diagnostics import async_get_config_entry_diagnostics
+
+    _mock_public(aioclient_mock)
+    _mock_login(aioclient_mock)
+    entry = _login_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    text = str(diag)
+    assert "erika@example.com" not in text
+    assert "rt-2" not in text
+    assert "4711" not in text
+    assert diag["event_count"] == 9
