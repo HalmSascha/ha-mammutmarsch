@@ -1,5 +1,13 @@
 {
   "name": "Mammutmarsch",
+  "country": [
+    "AT",
+    "DE",
+    "DK",
+    "ES",
+    "GB",
+    "SE"
+  ],
   "render_readme": true,
   "homeassistant": "2025.1.0"
 }
