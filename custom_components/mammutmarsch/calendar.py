@@ -18,7 +18,13 @@ def _event_description(event: MarchEvent) -> str:
     lines = [event.full_name]
     if event.distances_label:
         lines.append(f"Distanzen / distances: {event.distances_label}")
-    lines.append(f"Start: {event.start_times.text() or '?'}")
+    windows = event.start_times.text()
+    if event.ticket and event.ticket.start_time:
+        lines.append(f"Start: {event.ticket.start_time}")
+        if windows:
+            lines.append(f"Startfenster / start windows: {windows}")
+    else:
+        lines.append(f"Start: {windows or '?'}")
     if event.ticket:
         group = event.ticket.starting_group or "–"
         if event.ticket.start_time:

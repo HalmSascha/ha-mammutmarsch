@@ -186,6 +186,9 @@ async def test_setup_with_login(hass: HomeAssistant, aioclient_mock: AiohttpClie
     mine = hass.states.get("calendar.mammutmarsch_my_marches")
     assert mine.attributes["message"] == "Mammutmarsch Potsdam 30 km · Startgruppe 24, 10:00"
     assert mine.attributes["location"].startswith("Neuer Lustgarten Potsdam")
+    # Booked start time is used even when the event has no public start windows.
+    assert "Start: 10:00" in mine.attributes["description"]
+    assert "Start: ?" not in mine.attributes["description"]
 
 
 async def test_public_only_has_no_ticket_entities(
