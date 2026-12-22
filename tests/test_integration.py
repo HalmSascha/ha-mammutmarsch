@@ -12,6 +12,9 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.selector import TextSelector, TextSelectorType
+import voluptuous_serialize
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -392,3 +395,52 @@ async def test_interval_below_minimum_is_clamped(
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     assert entry.runtime_data.update_interval == timedelta(hours=12)
+
+
+def _assert_password_masked(result) -> None:
+    """The password field must be a masked password input in the UI."""
+    schema = result["data_schema"]
+    field = next(v for k, v in schema.schema.items() if str(k) == CONF_PASSWORD)
+    assert isinstance(field, TextSelector)
+    assert field.config["type"] == TextSelectorType.PASSWORD
+    # What the frontend actually receives.
+    serialized = voluptuous_serialize.convert(schema, custom_serializer=cv.custom_serializer)
+    pw = next(f for f in serialized if f["name"] == CONF_PASSWORD)
+    assert pw["selector"]["text"]["type"] == "password"
+    email = next((f for f in serialized if f["name"] == CONF_EMAIL), None)
+    if email is not None:
+        assert "password" not in str(email)
+
+
+async def test_password_masked_in_user_form(hass: HomeAssistant) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.FORM
+    _assert_password_masked(result)
+
+
+async def test_password_masked_after_error(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """The form shown again after a wrong password is still masked and empty."""
+    _mock_public(aioclient_mock)
+    aioclient_mock.post(LOGIN_URL, status=401, json={"success": False})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_EMAIL: "erika@example.com", CONF_PASSWORD: "wrong", CONF_LOCALE: "de"},
+    )
+    assert result["errors"] == {"base": "invalid_auth"}
+    _assert_password_masked(result)
+    pw_key = next(k for k in result["data_schema"].schema if str(k) == CONF_PASSWORD)
+    assert (pw_key.description or {}).get("suggested_value") is None
+
+
+async def test_password_masked_in_reauth_form(hass: HomeAssistant) -> None:
+    entry = _login_entry(hass)
+    result = await entry.start_reauth_flow(hass)
+    assert result["step_id"] == "reauth_confirm"
+    _assert_password_masked(result)
