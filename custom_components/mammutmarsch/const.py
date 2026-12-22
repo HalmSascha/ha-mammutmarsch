@@ -31,4 +31,4 @@ EVENT_CHANGED = f"{DOMAIN}_changed"
 
 CARD_FILENAME = "mammutmarsch-card.js"
 CARD_URL_PATH = f"/{DOMAIN}/{CARD_FILENAME}"
-CARD_VERSION = "2"  # bump whenever the card changes, busts the frontend cache
+CARD_VERSION = "3"  # bump whenever the card changes, busts the frontend cache

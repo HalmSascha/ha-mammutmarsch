@@ -310,7 +310,7 @@ class MammutmarschCard extends HTMLElement {
         .row { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--divider-color); }
         .row:first-of-type { border-top: none; }
         .row.mine { border-left: 4px solid var(--success-color, #4caf50); padding-left: 8px; }
-        .img { width: 140px; height: 90px; object-fit: cover; border-radius: 8px; flex: none; }
+        .img { width: 112px; height: 112px; object-fit: contain; border-radius: 8px; flex: none; }
         .body { flex: 1; min-width: 0; }
         .date { color: var(--secondary-text-color); font-size: 0.9em; }
         .name { font-weight: 500; font-size: 1.05em; }
@@ -334,7 +334,7 @@ class MammutmarschCard extends HTMLElement {
         .row.compact .badge { margin-top: 2px; padding: 0 8px; }
         ha-card.compact { padding: 8px 16px 4px; height: 100%; box-sizing: border-box; overflow: hidden; }
         ha-card.compact .header { font-size: 1.1em; margin-bottom: 2px; }
-        @media (max-width: 450px) { .img { width: 96px; height: 64px; } }
+        @media (max-width: 450px) { .img { width: 80px; height: 80px; } }
       </style>
       <ha-card class="${this._config.compact ? "compact" : ""}">
         <div class="header">${esc(this._config.title || t.title)}</div>
