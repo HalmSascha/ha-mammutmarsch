@@ -13,11 +13,11 @@ from homeassistant.util import dt as dt_util
 
 from .api import MammutAuthError, MammutClient, MammutError
 from .const import (
-    CONF_SCAN_INTERVAL,
-    DEFAULT_SCAN_INTERVAL,
+    CONF_UPDATE_HOURS,
+    DEFAULT_UPDATE_HOURS,
     DOMAIN,
     EVENT_CHANGED,
-    MIN_SCAN_INTERVAL,
+    MIN_UPDATE_HOURS,
 )
 from .parser import MarchEvent, Ticket, diff, parse_events, parse_results, snapshot
 
@@ -73,16 +73,16 @@ class MammutCoordinator(DataUpdateCoordinator[MammutData]):
         self._snapshot: dict[str, dict[str, Any]] | None = None
         self._reauth_started = False
         self.options_at_setup: dict[str, Any] = {}
-        scan = max(
-            entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
-            MIN_SCAN_INTERVAL,
+        hours = max(
+            entry.options.get(CONF_UPDATE_HOURS, DEFAULT_UPDATE_HOURS),
+            MIN_UPDATE_HOURS,
         )
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
             name=f"{DOMAIN}_{entry.entry_id}",
-            update_interval=timedelta(seconds=scan),
+            update_interval=timedelta(hours=hours),
         )
 
     async def _tickets(self, errors: dict[str, str]) -> tuple[list | None, list | None]:

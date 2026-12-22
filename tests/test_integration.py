@@ -11,7 +11,7 @@ from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -24,6 +24,7 @@ from custom_components.mammutmarsch.const import (
     API_BASE,
     CONF_LOCALE,
     CONF_REFRESH_TOKEN,
+    CONF_UPDATE_HOURS,
     CONF_USER_ID,
     DOMAIN,
     EVENT_CHANGED,
@@ -282,6 +283,13 @@ async def test_change_events_after_baseline(
     aioclient_mock.get(UPCOMING_URL, json=upcoming)
     aioclient_mock.get(PAST_URL, json=load("tickets_past.json"))
 
+    # Nothing happens before the 12 hour default interval is over.
+    freezer.tick(timedelta(hours=11))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
+    assert captured == []
+    assert not any(str(c[1]) == EVENTS_URL for c in aioclient_mock.mock_calls)
+
     freezer.tick(timedelta(hours=2))
     async_fire_time_changed(hass, dt_util.utcnow())
     await hass.async_block_till_done()
@@ -340,3 +348,47 @@ async def test_diagnostics_redacts_login(
     assert "rt-2" not in text
     assert "4711" not in text
     assert diag["event_count"] == 9
+
+
+async def test_update_interval_in_hours(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    _mock_public(aioclient_mock)
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="public", data={CONF_LOCALE: "de"})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.runtime_data.update_interval == timedelta(hours=12)
+
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    for too_low in (0, 1, 11):
+        with pytest.raises(InvalidData):
+            await hass.config_entries.options.async_configure(
+                result["flow_id"], {CONF_UPDATE_HOURS: too_low, CONF_LOCALE: "de"}
+            )
+    with pytest.raises(InvalidData):
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {CONF_UPDATE_HOURS: 169, CONF_LOCALE: "de"}
+        )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {CONF_UPDATE_HOURS: 24, CONF_LOCALE: "de"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    # Changed options reload the entry with the new interval.
+    assert entry.runtime_data.update_interval == timedelta(hours=24)
+
+
+async def test_interval_below_minimum_is_clamped(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Options written outside the form cannot undercut 12 hours."""
+    _mock_public(aioclient_mock)
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id="public", data={CONF_LOCALE: "de"},
+        options={CONF_UPDATE_HOURS: 1},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.runtime_data.update_interval == timedelta(hours=12)

@@ -35,8 +35,11 @@
       "init": {
         "title": "Mammutmarsch-Optionen",
         "data": {
-          "scan_interval": "Abfrageintervall in Sekunden (mindestens 900)",
+          "update_interval_hours": "Aktualisierungsintervall in Stunden (mindestens 12, höchstens 168)",
           "locale": "Länderseite"
+        },
+        "data_description": {
+          "update_interval_hours": "Wie oft mammutmarsch.de nach neuen Daten gefragt wird. Änderungsmeldungen kommen spätestens nach dieser Zeit."
         }
       }
     }

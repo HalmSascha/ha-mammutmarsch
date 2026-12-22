@@ -109,7 +109,10 @@ Einstellungen → Geräte & Dienste → Integration hinzufügen → „Mammutmar
 Das Passwort wird einmal für ein Login-Token verwendet und nicht gespeichert.
 Läuft das Token ab, fragt Home Assistant nach einer neuen Anmeldung. Die
 öffentlichen Events laufen in der Zeit weiter. Unter *Konfigurieren* lassen
-sich Abfrageintervall (Standard 3600 s, mindestens 900 s) und Länderseite ändern.
+sich das Aktualisierungsintervall in Stunden (Standard und Minimum 12 Stunden,
+höchstens 168) und die Länderseite ändern. Das Backend wird höchstens zweimal
+am Tag abgefragt, Änderungsmeldungen können also bis zu 12 Stunden nach der
+Änderung auf der Website kommen.
 
 ## Lovelace-Karte
 

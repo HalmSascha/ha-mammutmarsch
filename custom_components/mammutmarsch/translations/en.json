@@ -35,8 +35,11 @@
       "init": {
         "title": "Mammutmarsch options",
         "data": {
-          "scan_interval": "Poll interval in seconds (minimum 900)",
+          "update_interval_hours": "Update interval in hours (minimum 12, maximum 168)",
           "locale": "Country site"
+        },
+        "data_description": {
+          "update_interval_hours": "How often mammutmarsch.de is asked for new data. Change notifications arrive at the latest after this time."
         }
       }
     }

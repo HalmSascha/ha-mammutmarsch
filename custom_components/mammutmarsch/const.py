@@ -13,7 +13,7 @@ MAX_PAGES = 20
 CONF_REFRESH_TOKEN = "refresh_token"
 CONF_USER_ID = "user_id"
 CONF_LOCALE = "locale"
-CONF_SCAN_INTERVAL = "scan_interval"
+CONF_UPDATE_HOURS = "update_interval_hours"
 
 # The x-locale header selects the market of the website, not only the
 # language: "de" (mammutmarsch.de) lists every event, "en" only the UK events,
@@ -21,9 +21,11 @@ CONF_SCAN_INTERVAL = "scan_interval"
 LOCALES = ["de", "en", "dk", "es", "se"]
 DEFAULT_LOCALE = "de"
 
-# Event data changes a few times a week at most.
-DEFAULT_SCAN_INTERVAL = 3600  # seconds
-MIN_SCAN_INTERVAL = 900  # seconds
+# Update interval in hours. Event data changes a few times a week at most,
+# so the backend is asked at most twice a day.
+DEFAULT_UPDATE_HOURS = 12
+MIN_UPDATE_HOURS = 12
+MAX_UPDATE_HOURS = 168
 
 EVENT_CHANGED = f"{DOMAIN}_changed"
 

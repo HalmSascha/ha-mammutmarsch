@@ -110,8 +110,10 @@ Settings → Devices & services → Add integration → "Mammutmarsch".
 
 The password is used once to obtain a login token and is not stored. When the
 token expires, Home Assistant asks you to sign in again; public events keep
-updating in the meantime. Under *Configure* you can change the poll interval
-(default 3600 s, minimum 900 s) and the country site.
+updating in the meantime. Under *Configure* you can change the update interval in hours
+(default and minimum 12 hours, maximum 168) and the country site. The
+backend is asked at most twice a day, so change notifications can arrive up
+to 12 hours after the website changed.
 
 ## Lovelace card
 
