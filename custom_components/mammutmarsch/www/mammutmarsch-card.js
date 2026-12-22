@@ -16,6 +16,7 @@
  *   show_results: true
  *   max_items: 0         # 0 = no limit
  *   year: 2027           # optional
+ *   compact: false       # one short entry per event, for small tiles
  */
 
 const TEXT = {
@@ -46,6 +47,7 @@ const TEXT = {
     f_results: "Ergebnisse anzeigen",
     f_max: "Maximale Anzahl (0 = alle)",
     f_year: "Nur Jahr (leer = alle)",
+    f_compact: "Kompakt (für kleine Kacheln)",
   },
   en: {
     title: "Mammutmarsch",
@@ -74,6 +76,7 @@ const TEXT = {
     f_results: "Show results",
     f_max: "Maximum number (0 = all)",
     f_year: "Only year (empty = all)",
+    f_compact: "Compact (for small tiles)",
   },
 };
 
@@ -116,12 +119,14 @@ class MammutmarschCard extends HTMLElement {
         { name: "show_results", selector: { boolean: {} } },
         { name: "max_items", selector: { number: { min: 0, max: 100, mode: "box" } } },
         { name: "year", selector: { number: { min: 2024, max: 2035, mode: "box" } } },
+        { name: "compact", selector: { boolean: {} } },
       ],
       computeLabel: (schema, hass) => {
         const t = TEXT[lang(hass)];
         return {
           title: t.f_title, filter: t.f_filter, show_images: t.f_images,
           show_results: t.f_results, max_items: t.f_max, year: t.f_year,
+          compact: t.f_compact,
         }[schema.name];
       },
     };
@@ -240,6 +245,16 @@ class MammutmarschCard extends HTMLElement {
       ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(e.name)}</a>`
       : esc(e.name);
 
+    if (c.compact) {
+      return `
+      <div class="row compact ${e.ticket ? "mine" : ""}">
+        <div class="body">
+          <div class="name"><span class="date">${this._fmtDate(e.date, false)}</span> ${name} <span class="dist">${esc(e.distances_label)}</span></div>
+          ${badge}
+        </div>
+      </div>`;
+    }
+
     return `
       <div class="row ${e.ticket ? "mine" : ""}">
         ${img}
@@ -280,10 +295,14 @@ class MammutmarschCard extends HTMLElement {
         ? events.map((e) => this._eventRow(e, t)).join("")
         : `<div class="muted">${t.empty}</div>`;
       content += this._results(t);
+      if (this._config.compact) return this._paint(t, content);
       const upd = new Date(this._data.updated).toLocaleString(lang(this._hass) === "de" ? "de-DE" : "en-GB");
       content += `<div class="footer">${t.updated}: ${esc(upd)}</div>`;
     }
+    this._paint(t, content);
+  }
 
+  _paint(t, content) {
     this.shadowRoot.innerHTML = `
       <style>
         ha-card { padding: 12px 16px 8px; }
@@ -310,9 +329,14 @@ class MammutmarschCard extends HTMLElement {
         td { padding: 3px 4px; border-top: 1px solid var(--divider-color); }
         td.time { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
         .footer { margin-top: 8px; font-size: 0.8em; color: var(--secondary-text-color); text-align: right; }
+        .row.compact { padding: 6px 0; }
+        .row.compact .name { font-size: 0.95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .row.compact .badge { margin-top: 2px; padding: 0 8px; }
+        ha-card.compact { padding: 8px 16px 4px; height: 100%; box-sizing: border-box; overflow: hidden; }
+        ha-card.compact .header { font-size: 1.1em; margin-bottom: 2px; }
         @media (max-width: 450px) { .img { width: 96px; height: 64px; } }
       </style>
-      <ha-card>
+      <ha-card class="${this._config.compact ? "compact" : ""}">
         <div class="header">${esc(this._config.title || t.title)}</div>
         ${content}
       </ha-card>`;

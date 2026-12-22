@@ -130,6 +130,7 @@ year: 2027           # optional
 show_images: true
 show_results: true
 max_items: 0         # 0 = alle
+compact: false       # ein kurzer Eintrag pro Event, für kleine Dashboard-Kacheln
 ```
 
 Alle Optionen gibt es auch im visuellen Editor.

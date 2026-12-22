@@ -131,6 +131,7 @@ year: 2027           # optional
 show_images: true
 show_results: true
 max_items: 0         # 0 = all
+compact: false       # one short entry per event, for small dashboard tiles
 ```
 
 All options are also available in the visual editor.
