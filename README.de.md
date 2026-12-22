@@ -46,6 +46,11 @@ Gut zu wissen:
   es befüllt hat, sonst aus dem vollen Eventtext deines Tickets, sonst aus dem
   Auszug der öffentlichen Liste. Der Auszug ist nach etwa 160 Zeichen
   abgeschnitten, eine abgeschnittene Liste endet mit „[…]“.
+- Hat keine dieser Quellen ein Fenster und bist du angemeldet, wird das
+  Fenster aus den wählbaren Startgruppen deiner Distanz abgeleitet (früheste
+  bis späteste Gruppe, markiert mit „aus den Startgruppen“). Sonst zeigt die
+  Karte „nicht angegeben“. Deine gebuchte Startzeit steht in der grünen
+  Markierung.
 - Ist noch keine Adresse veröffentlicht („wird noch bekannt gegeben“), steht
   als Ort Stadt und Land.
 - Das Backend meldet bei vergangenen Tickets die *gebuchte* Distanz, nicht die

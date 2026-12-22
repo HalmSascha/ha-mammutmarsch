@@ -11,6 +11,7 @@ from custom_components.mammutmarsch.parser import (
     parse_events,
     parse_results,
     parse_start_times,
+    start_times_from_groups,
     snapshot,
 )
 
@@ -138,3 +139,18 @@ def test_english_am_pm() -> None:
     assert times.text() == "06:30–10:00"
     late = parse_start_times("between 11:30 am and 1:15 p.m.", "start_times")
     assert late.text() == "11:30–13:15"
+
+
+def test_start_times_from_groups() -> None:
+    payload = {"data": {"groups": [
+        {"id": 1, "name": "A", "time": "9:50"},
+        {"id": 2, "name": "B", "time": "08:30"},
+        {"id": 3, "name": "C", "time": None},
+    ]}}
+    times = start_times_from_groups(payload, "30 km")
+    assert times.text() == "08:30–09:50 (30 km)"
+    assert times.source == "starting_groups"
+    single = start_times_from_groups({"data": {"groups": [{"time": "10:00"}]}}, None)
+    assert single.text() == "10:00"
+    assert not start_times_from_groups({"data": {"groups": []}}, "30 km").known
+    assert not start_times_from_groups({"success": False}, "30 km").known

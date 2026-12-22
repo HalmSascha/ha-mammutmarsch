@@ -19,7 +19,15 @@ from .const import (
     EVENT_CHANGED,
     MIN_UPDATE_HOURS,
 )
-from .parser import MarchEvent, Ticket, diff, parse_events, parse_results, snapshot
+from .parser import (
+    MarchEvent,
+    Ticket,
+    diff,
+    parse_events,
+    parse_results,
+    snapshot,
+    start_times_from_groups,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -132,6 +140,8 @@ class MammutCoordinator(DataUpdateCoordinator[MammutData]):
             for event in events:
                 event.ticket = known.get(event.id)
 
+        await self._derive_start_windows(events, fresh=upcoming is not None)
+
         data = MammutData(
             events=events,
             tickets=tickets,
@@ -142,6 +152,28 @@ class MammutCoordinator(DataUpdateCoordinator[MammutData]):
         )
         self._report_changes(data, skip_tickets=tickets_raw_missing or upcoming is None)
         return data
+
+    async def _derive_start_windows(self, events: list[MarchEvent], fresh: bool) -> None:
+        """Events without published start windows: derive them from the
+        starting groups the own ticket can choose. Failures keep the last
+        derived window and never take the update down."""
+        previous = {e.id: e.start_times for e in (self.data.events if self.data else [])}
+        for event in events:
+            if event.start_times.known or not event.ticket:
+                continue
+            derived = None
+            if fresh and self.client.has_login:
+                try:
+                    payload = await self.client.async_get_ticket_starting_groups(event.ticket.id)
+                    derived = start_times_from_groups(payload, event.ticket.distance_label)
+                except MammutError as err:
+                    _LOGGER.debug("Starting groups for ticket %s failed: %s", event.ticket.id, err)
+            if derived is None:
+                old = previous.get(event.id)
+                if old is not None and old.source == "starting_groups":
+                    derived = old
+            if derived is not None and derived.known:
+                event.start_times = derived
 
     def _report_changes(self, data: MammutData, skip_tickets: bool) -> None:
         new = snapshot(data.events, data.results)

@@ -55,6 +55,21 @@ def _mock_login(aioclient_mock: AiohttpClientMocker, refresh_to: str = "rt-2") -
     aioclient_mock.post(REFRESH_URL, json=_session("at-2", refresh_to))
     aioclient_mock.get(UPCOMING_URL, json=load("tickets_upcoming.json"))
     aioclient_mock.get(PAST_URL, json=load("tickets_past.json"))
+    _mock_groups(aioclient_mock)
+
+
+def _mock_groups(aioclient_mock: AiohttpClientMocker) -> None:
+    # Potsdam has no published start windows: derived from the ticket's groups.
+    aioclient_mock.get(
+        f"{API_BASE}/tickets/9000/starting-groups",
+        json={"success": True, "data": {"currentStartingGroup": 24, "groups": [
+            {"id": 24, "name": "Startgruppe 24", "time": "10:00", "availableSlots": 0},
+            {"id": 20, "name": "Startgruppe 20", "time": "09:20", "availableSlots": 12},
+            {"id": 30, "name": "Startgruppe 30", "time": "11:00", "availableSlots": 3},
+        ]}},
+    )
+    # Mannheim: groups not reachable, window stays unknown.
+    aioclient_mock.get(f"{API_BASE}/tickets/9001/starting-groups", status=404, text="not found")
 
 
 def _login_entry(hass: HomeAssistant) -> MockConfigEntry:
@@ -186,9 +201,10 @@ async def test_setup_with_login(hass: HomeAssistant, aioclient_mock: AiohttpClie
     mine = hass.states.get("calendar.mammutmarsch_my_marches")
     assert mine.attributes["message"] == "Mammutmarsch Potsdam 30 km · Startgruppe 24, 10:00"
     assert mine.attributes["location"].startswith("Neuer Lustgarten Potsdam")
-    # Booked start time is used even when the event has no public start windows.
-    assert "Start: 10:00" in mine.attributes["description"]
-    assert "Start: ?" not in mine.attributes["description"]
+    # Start window derived from the starting groups of the own ticket.
+    assert "Startfenster / start windows: 09:20–11:00 (30 km)" in mine.attributes["description"]
+    assert "Ticket: 30 km · Startgruppe 24, 10:00" in mine.attributes["description"]
+    assert next_march.attributes["start_times"] == "09:20–11:00 (30 km)"
 
 
 async def test_public_only_has_no_ticket_entities(
@@ -288,6 +304,7 @@ async def test_change_events_after_baseline(
     aioclient_mock.post(REFRESH_URL, json=_session("at-3", "rt-3"))
     aioclient_mock.get(UPCOMING_URL, json=upcoming)
     aioclient_mock.get(PAST_URL, json=load("tickets_past.json"))
+    _mock_groups(aioclient_mock)
 
     # Nothing happens before the 12 hour default interval is over.
     freezer.tick(timedelta(hours=11))

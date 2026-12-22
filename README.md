@@ -48,6 +48,10 @@ Details worth knowing:
   otherwise from the full event text of your own ticket, otherwise from the
   short excerpt of the public list. That excerpt is cut after about 160
   characters; a cut list of windows ends with "[…]".
+- If none of these has a window and you are registered, the window is derived
+  from the starting groups you can choose for your distance (earliest to
+  latest group, marked "from the starting groups"). Otherwise the card shows
+  "not specified". Your booked start time is in the green marker.
 - If no address is published yet ("wird noch bekannt gegeben"), the location
   is city and country.
 - The backend reports the *booked* distance of a past ticket, not the

@@ -44,7 +44,7 @@ class StartWindow:
     distance: str | None  # None = every distance
 
     def label(self) -> str:
-        text = f"{self.start}–{self.end}"
+        text = self.start if self.start == self.end else f"{self.start}–{self.end}"
         return f"{text} ({self.distance})" if self.distance else text
 
 
@@ -52,7 +52,7 @@ class StartWindow:
 class StartTimes:
     windows: list[StartWindow] = field(default_factory=list)
     complete: bool = True
-    source: str | None = None  # start_times, ticket, excerpt
+    source: str | None = None  # start_times, ticket, excerpt, starting_groups
 
     @property
     def known(self) -> bool:
@@ -150,6 +150,7 @@ class MarchEvent:
             "start_times": self.start_times.text(),
             "start_times_complete": self.start_times.complete,
             "start_windows": [asdict(w) for w in self.start_times.windows],
+            "start_times_source": self.start_times.source,
             "bookable": self.bookable,
             "sales_closed": self.sales_closed,
             "price_from": self.price_from,
@@ -246,6 +247,37 @@ def parse_start_times(text: Any, source: str, unit: str = "km") -> StartTimes:
     if source == "excerpt" and _DANGLING.search(section[last_end:]):
         complete = False
     return StartTimes(windows=windows, complete=complete, source=source)
+
+
+_CLOCK = re.compile(r"(\d{1,2}):(\d{2})")
+
+
+def start_times_from_groups(payload: Any, distance: str | None) -> StartTimes:
+    """Derive a start window from the starting groups a ticket can choose
+    (``GET /tickets/{id}/starting-groups``): earliest to latest group time.
+
+    The groups only cover the ticket's distance, so the window is labelled
+    with it. No groups (selection not open yet) means no window.
+    """
+    data = payload.get("data", payload) if isinstance(payload, dict) else payload
+    groups = data.get("groups") if isinstance(data, dict) else data
+    if not isinstance(groups, list):
+        return StartTimes(source=None)
+    times: list[str] = []
+    for group in groups:
+        if not isinstance(group, dict):
+            continue
+        raw = group.get("time") or group.get("startTime")
+        match = _CLOCK.search(raw) if isinstance(raw, str) else None
+        if match:
+            times.append(f"{int(match.group(1)):02d}:{match.group(2)}")
+    if not times:
+        return StartTimes(source=None)
+    return StartTimes(
+        windows=[StartWindow(start=min(times), end=max(times), distance=distance)],
+        complete=True,
+        source="starting_groups",
+    )
 
 
 def best_start_times(

@@ -176,6 +176,10 @@ class MammutClient:
                 await self._refresh()
             return await _request(self._session, "GET", path, self.locale, self._access_token)
 
+    async def async_get_ticket_starting_groups(self, ticket_id: int) -> Any:
+        """Starting groups the ticket can choose from (read only)."""
+        return await self._authed_get(f"/tickets/{ticket_id}/starting-groups")
+
     async def async_get_tickets(self, when: str) -> list[dict[str, Any]]:
         """when: 'upcomingOnly' or 'pastOnly'."""
         return await async_paginate(

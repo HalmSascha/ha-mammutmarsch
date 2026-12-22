@@ -27,9 +27,9 @@ const TEXT = {
     bookable: "Buchbar",
     from: "ab",
     soldOut: "Verkauf geschlossen",
-    start: "Start",
-    unknown: "noch nicht bekannt",
-    windows: "Startfenster",
+    start: "Startfenster",
+    unknown: "nicht angegeben",
+    fromGroups: "aus den Startgruppen",
     incomplete: "unvollständig",
     results: "Ergebnisse",
     noResult: "kein Ergebnis",
@@ -57,9 +57,9 @@ const TEXT = {
     bookable: "Bookable",
     from: "from",
     soldOut: "Sales closed",
-    start: "Start",
-    unknown: "not announced yet",
-    windows: "start windows",
+    start: "Start window",
+    unknown: "not specified",
+    fromGroups: "from the starting groups",
     incomplete: "incomplete",
     results: "Results",
     noResult: "no result",
@@ -226,18 +226,11 @@ class MammutmarschCard extends HTMLElement {
       ? `<img class="img" src="${esc(e.image)}" alt="${esc(e.name)}" loading="lazy">`
       : "";
     const type = t[e.event_type] ? `<span class="tag">${esc(t[e.event_type])}</span>` : "";
-    // Booked start time of the own ticket wins; the event's public start
-    // windows are only shown when there is no booked time (or as extra info).
-    let windows = e.start_times ? esc(e.start_times) : "";
-    if (windows && !e.start_times_complete) windows += ` <span class="muted">(${t.incomplete})</span>`;
-    let start;
-    if (e.ticket?.start_time) {
-      start = `<b>${esc(e.ticket.start_time)}</b>`;
-      if (e.ticket.starting_group) start += ` (${esc(e.ticket.starting_group)})`;
-      if (windows) start += ` <span class="muted">· ${t.windows}: ${windows}</span>`;
-    } else {
-      start = windows || `<span class="muted">${t.unknown}</span>`;
-    }
+    // Start windows: published by the event, or derived from the starting
+    // groups of the own ticket. The booked time itself is in the badge.
+    let start = e.start_times ? esc(e.start_times) : `<span class="muted">${t.unknown}</span>`;
+    if (e.start_times && !e.start_times_complete) start += ` <span class="muted">(${t.incomplete})</span>`;
+    if (e.start_times && e.start_times_source === "starting_groups") start += ` <span class="muted">(${t.fromGroups})</span>`;
 
     let badge = "";
     if (e.ticket) {
