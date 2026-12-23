@@ -161,6 +161,12 @@ class MammutSensor(MammutEntity, SensorEntity):
         self.entity_description = description
 
     @property
+    def available(self) -> bool:
+        return super().available and (
+            not self.entity_description.needs_login or self.coordinator.data.tickets_known
+        )
+
+    @property
     def native_value(self) -> Any:
         return self.entity_description.value_fn(self.coordinator.data)
 

@@ -94,7 +94,9 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     entities = [MammutCalendar(coordinator, "events", _all_events)]
     if coordinator.client.has_login:
-        entities.append(MammutCalendar(coordinator, "my_marches", _own_marches))
+        entities.append(
+            MammutCalendar(coordinator, "my_marches", _own_marches, needs_login=True)
+        )
     async_add_entities(entities)
 
 
@@ -103,10 +105,19 @@ def _day(value: date | datetime) -> date:
 
 
 class MammutCalendar(MammutEntity, CalendarEntity):
-    def __init__(self, coordinator: MammutCoordinator, key: str, build) -> None:
+    def __init__(
+        self, coordinator: MammutCoordinator, key: str, build, needs_login: bool = False
+    ) -> None:
         super().__init__(coordinator, f"calendar_{key}")
+        self._needs_login = needs_login
         self._attr_translation_key = key
         self._build = build
+
+    @property
+    def available(self) -> bool:
+        return super().available and (
+            not self._needs_login or self.coordinator.data.tickets_known
+        )
 
     def _items(self) -> list[CalendarEvent]:
         return self._build(self.coordinator.data)

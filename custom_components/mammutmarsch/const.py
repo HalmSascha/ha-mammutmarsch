@@ -12,6 +12,7 @@ MAX_PAGES = 20
 
 CONF_REFRESH_TOKEN = "refresh_token"
 CONF_USER_ID = "user_id"
+CONF_STORE_PASSWORD = "store_password"  # form field only, never stored
 CONF_LOCALE = "locale"
 CONF_UPDATE_HOURS = "update_interval_hours"
 

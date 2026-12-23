@@ -111,10 +111,20 @@ Settings → Devices & services → Add integration → "Mammutmarsch".
 |---|---|
 | E-mail / password | Optional. Leave both empty for public events only. |
 | Country site | Which national Mammutmarsch site to read. Germany (mammutmarsch.de, default) lists every event; United Kingdom only the UK events; Denmark, Spain and Sweden the events offered there. Event names and texts come in the language of that site. |
+| Store password | Optional, off by default. See below. |
 
-The password is used once to obtain a login token and is not stored. When the
-token expires, Home Assistant asks you to sign in again; public events keep
-updating in the meantime. Under *Configure* you can change the update interval in hours
+The password is used to obtain a login token and is not stored unless you
+choose so. When the token is no longer valid, Home Assistant asks you to sign
+in again; public events keep updating in the meantime.
+
+A password login to the same account elsewhere can invalidate the token (seen
+with a script that signs in every night). Home Assistant notices this at the
+latest after its next restart. With *Store password* it then signs in again by
+itself. The password is saved unencrypted in the Home Assistant configuration
+(`.storage`) and is part of its backups. It is redacted in diagnostics. To
+store or remove it later, use *Reconfigure* in the menu of the entry.
+
+Under *Configure* you can change the update interval in hours
 (default and minimum 12 hours, maximum 168) and the country site. The
 backend is asked at most twice a day, so change notifications can arrive up
 to 12 hours after the website changed.

@@ -3,18 +3,37 @@
     "step": {
       "user": {
         "title": "Mammutmarsch",
-        "description": "Public events need no account. Enter the e-mail address and password of your mammutmarsch.de account to also see your own tickets, starting groups and finish times. The password is used once to obtain a login token and is not stored.",
+        "description": "Public events need no account. Enter the e-mail address and password of your mammutmarsch.de account to also see your own tickets, starting groups and finish times. The password is used to obtain a login token. It is only stored if you choose so below.",
         "data": {
           "email": "E-mail (optional)",
           "password": "Password (optional)",
-          "locale": "Country site"
+          "locale": "Country site",
+          "store_password": "Store password"
+        },
+        "data_description": {
+          "store_password": "Signing in to your account elsewhere can invalidate the login token. With the stored password Home Assistant then signs in again by itself, otherwise it asks you. The password is saved unencrypted in the Home Assistant configuration and is part of its backups."
         }
       },
       "reauth_confirm": {
         "title": "Sign in again",
-        "description": "The Mammutmarsch login for {email} has expired. Enter your password again. Public events keep updating in the meantime.",
+        "description": "The Mammutmarsch login for {email} is no longer valid. Enter your password again. Public events keep updating in the meantime.",
         "data": {
-          "password": "Password"
+          "password": "Password",
+          "store_password": "Store password"
+        },
+        "data_description": {
+          "store_password": "Signing in to your account elsewhere can invalidate the login token. With the stored password Home Assistant then signs in again by itself, otherwise it asks you. The password is saved unencrypted in the Home Assistant configuration and is part of its backups."
+        }
+      },
+      "reconfigure": {
+        "title": "Sign in again",
+        "description": "Signs in {email} again. Here you can also choose to store the password or remove a stored one.",
+        "data": {
+          "password": "Password",
+          "store_password": "Store password"
+        },
+        "data_description": {
+          "store_password": "Signing in to your account elsewhere can invalidate the login token. With the stored password Home Assistant then signs in again by itself, otherwise it asks you. The password is saved unencrypted in the Home Assistant configuration and is part of its backups."
         }
       }
     },
@@ -27,7 +46,9 @@
     "abort": {
       "already_configured": "This account (or the public event list) is already set up.",
       "reauth_successful": "Signed in again.",
-      "wrong_account": "This is a different account than the one configured."
+      "wrong_account": "This is a different account than the one configured.",
+      "reconfigure_successful": "Signed in again.",
+      "no_account": "This entry only shows public events. To use an account, delete it and add the integration again."
     }
   },
   "options": {

@@ -4,13 +4,13 @@ from __future__ import annotations
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
-from homeassistant.const import CONF_EMAIL
+from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 
 from . import MammutConfigEntry
 from .const import CONF_REFRESH_TOKEN, CONF_USER_ID
 
-TO_REDACT = {CONF_EMAIL, CONF_REFRESH_TOKEN, CONF_USER_ID}
+TO_REDACT = {CONF_EMAIL, CONF_PASSWORD, CONF_REFRESH_TOKEN, CONF_USER_ID}
 
 
 async def async_get_config_entry_diagnostics(

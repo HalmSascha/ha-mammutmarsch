@@ -39,6 +39,9 @@ class MammutData:
     results: list[Ticket]
     has_login: bool
     updated: datetime
+    # False until the tickets were fetched once: "0 registrations" would be a
+    # wrong value then, so the ticket entities are unavailable instead.
+    tickets_known: bool = False
     errors: dict[str, str] = field(default_factory=dict)
 
     def next_event(self) -> MarchEvent | None:
@@ -80,7 +83,6 @@ class MammutCoordinator(DataUpdateCoordinator[MammutData]):
         self.client = client
         self._snapshot: dict[str, dict[str, Any]] | None = None
         self._reauth_started = False
-        self.options_at_setup: dict[str, Any] = {}
         hours = max(
             entry.options.get(CONF_UPDATE_HOURS, DEFAULT_UPDATE_HOURS),
             MIN_UPDATE_HOURS,
@@ -104,6 +106,7 @@ class MammutCoordinator(DataUpdateCoordinator[MammutData]):
             errors["tickets"] = f"login: {err}"
             if not self._reauth_started:
                 self._reauth_started = True
+                _LOGGER.warning("Mammutmarsch login rejected, sign in again: %s", err)
                 self.config_entry.async_start_reauth(self.hass)
             return None, None
         except MammutError as err:
@@ -148,6 +151,8 @@ class MammutCoordinator(DataUpdateCoordinator[MammutData]):
             results=results,
             has_login=self.client.has_login,
             updated=dt_util.utcnow(),
+            tickets_known=upcoming is not None
+            or (previous is not None and previous.tickets_known),
             errors=errors,
         )
         self._report_changes(data, skip_tickets=tickets_raw_missing or upcoming is None)

@@ -3,18 +3,37 @@
     "step": {
       "user": {
         "title": "Mammutmarsch",
-        "description": "Für die öffentlichen Events ist kein Konto nötig. Mit E-Mail-Adresse und Passwort deines mammutmarsch.de-Kontos kommen deine Tickets, Startgruppen und Zielzeiten dazu. Das Passwort wird einmal für ein Login-Token verwendet und nicht gespeichert.",
+        "description": "Für die öffentlichen Events ist kein Konto nötig. Mit E-Mail-Adresse und Passwort deines mammutmarsch.de-Kontos kommen deine Tickets, Startgruppen und Zielzeiten dazu. Das Passwort wird für ein Login-Token verwendet und nur gespeichert, wenn du das unten auswählst.",
         "data": {
           "email": "E-Mail (optional)",
           "password": "Passwort (optional)",
-          "locale": "Länderseite"
+          "locale": "Länderseite",
+          "store_password": "Passwort speichern"
+        },
+        "data_description": {
+          "store_password": "Eine Anmeldung bei deinem Konto an anderer Stelle kann das Login-Token ungültig machen. Mit gespeichertem Passwort meldet sich Home Assistant dann selbst neu an, sonst fragt es dich. Das Passwort liegt unverschlüsselt in der Home-Assistant-Konfiguration und ist Teil der Backups."
         }
       },
       "reauth_confirm": {
         "title": "Erneut anmelden",
-        "description": "Die Mammutmarsch-Anmeldung für {email} ist abgelaufen. Gib dein Passwort erneut ein. Die öffentlichen Events werden in der Zwischenzeit weiter aktualisiert.",
+        "description": "Die Mammutmarsch-Anmeldung für {email} gilt nicht mehr. Gib dein Passwort erneut ein. Die öffentlichen Events werden in der Zwischenzeit weiter aktualisiert.",
         "data": {
-          "password": "Passwort"
+          "password": "Passwort",
+          "store_password": "Passwort speichern"
+        },
+        "data_description": {
+          "store_password": "Eine Anmeldung bei deinem Konto an anderer Stelle kann das Login-Token ungültig machen. Mit gespeichertem Passwort meldet sich Home Assistant dann selbst neu an, sonst fragt es dich. Das Passwort liegt unverschlüsselt in der Home-Assistant-Konfiguration und ist Teil der Backups."
+        }
+      },
+      "reconfigure": {
+        "title": "Erneut anmelden",
+        "description": "Meldet {email} neu an. Hier kannst du auch festlegen, ob das Passwort gespeichert wird, oder ein gespeichertes entfernen.",
+        "data": {
+          "password": "Passwort",
+          "store_password": "Passwort speichern"
+        },
+        "data_description": {
+          "store_password": "Eine Anmeldung bei deinem Konto an anderer Stelle kann das Login-Token ungültig machen. Mit gespeichertem Passwort meldet sich Home Assistant dann selbst neu an, sonst fragt es dich. Das Passwort liegt unverschlüsselt in der Home-Assistant-Konfiguration und ist Teil der Backups."
         }
       }
     },
@@ -27,7 +46,9 @@
     "abort": {
       "already_configured": "Dieses Konto (oder die öffentliche Eventliste) ist schon eingerichtet.",
       "reauth_successful": "Erneut angemeldet.",
-      "wrong_account": "Das ist ein anderes Konto als das eingerichtete."
+      "wrong_account": "Das ist ein anderes Konto als das eingerichtete.",
+      "reconfigure_successful": "Erneut angemeldet.",
+      "no_account": "Dieser Eintrag zeigt nur öffentliche Events. Für ein Konto lösche ihn und füge die Integration neu hinzu."
     }
   },
   "options": {

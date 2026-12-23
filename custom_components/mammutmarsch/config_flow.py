@@ -12,6 +12,7 @@ from homeassistant.config_entries import (
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlow,
+    OptionsFlowWithReload,
 )
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
 from homeassistant.core import callback
@@ -22,6 +23,7 @@ from .api import MammutAuthError, MammutClient, MammutError, async_login
 from .const import (
     CONF_LOCALE,
     CONF_REFRESH_TOKEN,
+    CONF_STORE_PASSWORD,
     CONF_UPDATE_HOURS,
     CONF_USER_ID,
     DEFAULT_LOCALE,
@@ -52,12 +54,19 @@ def _user_schema(default_locale: str) -> vol.Schema:
         {
             vol.Optional(CONF_EMAIL): str,
             vol.Optional(CONF_PASSWORD): PASSWORD_SELECTOR,
+            vol.Required(CONF_STORE_PASSWORD, default=False): bool,
             vol.Required(CONF_LOCALE, default=default_locale): LOCALE_SELECTOR,
         }
     )
 
 
-REAUTH_SCHEMA = vol.Schema({vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR})
+def _password_schema(store_password: bool) -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
+            vol.Required(CONF_STORE_PASSWORD, default=store_password): bool,
+        }
+    )
 
 
 class MammutConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -66,7 +75,11 @@ class MammutConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def _async_check(
-        self, email: str | None, password: str | None, locale: str
+        self,
+        email: str | None,
+        password: str | None,
+        locale: str,
+        store_password: bool,
     ) -> tuple[dict[str, Any] | None, dict[str, str]]:
         """Reach the event list, log in if credentials are given."""
         session = async_get_clientsession(self.hass)
@@ -85,12 +98,15 @@ class MammutConfigFlow(ConfigFlow, domain=DOMAIN):
             return None, {"base": "unknown"}
         if login.get("user_id") is None:
             return None, {"base": "unknown"}
-        return {
+        data = {
             CONF_LOCALE: locale,
             CONF_EMAIL: email,
             CONF_USER_ID: login["user_id"],
             CONF_REFRESH_TOKEN: login["refresh_token"],
-        }, {}
+        }
+        if store_password:
+            data[CONF_PASSWORD] = password
+        return data, {}
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -103,7 +119,10 @@ class MammutConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "incomplete_login"
             else:
                 data, errors = await self._async_check(
-                    email, password, user_input[CONF_LOCALE]
+                    email,
+                    password,
+                    user_input[CONF_LOCALE],
+                    user_input[CONF_STORE_PASSWORD],
                 )
                 if data:
                     unique = str(data.get(CONF_USER_ID) or PUBLIC_UNIQUE_ID)
@@ -129,13 +148,29 @@ class MammutConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        entry = self._get_reauth_entry()
+        return await self._async_sign_in_again(
+            "reauth_confirm", self._get_reauth_entry(), user_input
+        )
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Sign in again on request, also to store or remove the password."""
+        entry = self._get_reconfigure_entry()
+        if not entry.data.get(CONF_EMAIL):
+            return self.async_abort(reason="no_account")
+        return await self._async_sign_in_again("reconfigure", entry, user_input)
+
+    async def _async_sign_in_again(
+        self, step_id: str, entry: ConfigEntry, user_input: dict[str, Any] | None
+    ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             data, errors = await self._async_check(
                 entry.data[CONF_EMAIL],
                 user_input[CONF_PASSWORD],
                 entry.data.get(CONF_LOCALE, DEFAULT_LOCALE),
+                user_input[CONF_STORE_PASSWORD],
             )
             if data:
                 if data[CONF_USER_ID] != entry.data.get(CONF_USER_ID):
@@ -143,8 +178,10 @@ class MammutConfigFlow(ConfigFlow, domain=DOMAIN):
                 return self.async_update_reload_and_abort(entry, data=data)
 
         return self.async_show_form(
-            step_id="reauth_confirm",
-            data_schema=REAUTH_SCHEMA,
+            step_id=step_id,
+            data_schema=_password_schema(
+                (user_input or {}).get(CONF_STORE_PASSWORD, CONF_PASSWORD in entry.data)
+            ),
             description_placeholders={"email": entry.data.get(CONF_EMAIL, "")},
             errors=errors,
         )
@@ -155,7 +192,7 @@ class MammutConfigFlow(ConfigFlow, domain=DOMAIN):
         return MammutOptionsFlow()
 
 
-class MammutOptionsFlow(OptionsFlow):
+class MammutOptionsFlow(OptionsFlowWithReload):
     """Update interval in hours and country site."""
 
     async def async_step_init(

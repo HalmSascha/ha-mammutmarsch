@@ -48,8 +48,10 @@ async def _request(
             if resp.status in (401, 403):
                 raise MammutAuthError(f"HTTP {resp.status} for {path}")
             if resp.status >= 400:
-                text = await resp.text()
-                raise MammutError(f"HTTP {resp.status} for {path}: {text[:200]}")
+                # Error texts end up in the log and in diagnostics. Answers of
+                # the login endpoints stay out, they could repeat the input.
+                detail = "" if path.startswith("/users/") else f": {(await resp.text())[:200]}"
+                raise MammutError(f"HTTP {resp.status} for {path}{detail}")
             return await resp.json(content_type=None)
     except (aiohttp.ClientError, asyncio.TimeoutError) as err:
         raise MammutError(f"{path}: {err}") from err
@@ -121,12 +123,16 @@ class MammutClient:
         locale: str,
         refresh_token: str | None = None,
         on_refresh_token: Callable[[str], None] | None = None,
+        email: str | None = None,
+        password: str | None = None,
     ) -> None:
         self._session = session
         self.locale = locale
         self.refresh_token = refresh_token
         self._access_token: str | None = None
         self._on_refresh_token = on_refresh_token
+        self._email = email
+        self._password = password
         self._lock = asyncio.Lock()
 
     @property
@@ -147,6 +153,23 @@ class MammutClient:
             "events",
         )
 
+    async def _renew_session(self) -> None:
+        """New access token: refresh token first, then the stored password.
+
+        Every password login to the account, e.g. on another device, makes the
+        backend reject the refresh tokens issued before it.
+        """
+        try:
+            await self._refresh()
+        except MammutAuthError as err:
+            if not (self._email and self._password):
+                raise
+            _LOGGER.debug("Refresh token rejected (%s), signing in again", err)
+            login = await async_login(
+                self._session, self._email, self._password, self.locale
+            )
+            self._store_session(login["access_token"], login["refresh_token"])
+
     async def _refresh(self) -> None:
         if not self.refresh_token:
             raise MammutAuthError("No refresh token")
@@ -157,7 +180,9 @@ class MammutClient:
             self.locale,
             json={"refreshToken": self.refresh_token},
         )
-        access, refresh = _session_tokens(payload)
+        self._store_session(*_session_tokens(payload))
+
+    def _store_session(self, access: str, refresh: str) -> None:
         self._access_token = access
         # The backend rotates refresh tokens, so the new one must be stored.
         if refresh != self.refresh_token:
@@ -168,12 +193,12 @@ class MammutClient:
     async def _authed_get(self, path: str) -> Any:
         async with self._lock:
             if not self._access_token:
-                await self._refresh()
+                await self._renew_session()
         try:
             return await _request(self._session, "GET", path, self.locale, self._access_token)
         except MammutAuthError:
             async with self._lock:
-                await self._refresh()
+                await self._renew_session()
             return await _request(self._session, "GET", path, self.locale, self._access_token)
 
     async def async_get_ticket_starting_groups(self, ticket_id: int) -> Any:

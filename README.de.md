@@ -110,10 +110,21 @@ Einstellungen → Geräte & Dienste → Integration hinzufügen → „Mammutmar
 |---|---|
 | E-Mail / Passwort | Optional. Beide leer lassen für nur öffentliche Events. |
 | Länderseite | Welche Mammutmarsch-Seite gelesen wird. Deutschland (mammutmarsch.de, Standard) zeigt alle Events, Großbritannien nur die UK-Events, Dänemark, Spanien und Schweden die dort angebotenen. Namen und Texte kommen in der Sprache dieser Seite. |
+| Passwort speichern | Optional, standardmäßig aus. Siehe unten. |
 
-Das Passwort wird einmal für ein Login-Token verwendet und nicht gespeichert.
-Läuft das Token ab, fragt Home Assistant nach einer neuen Anmeldung. Die
-öffentlichen Events laufen in der Zeit weiter. Unter *Konfigurieren* lassen
+Das Passwort wird für ein Login-Token verwendet und nur gespeichert, wenn du
+das auswählst. Gilt das Token nicht mehr, fragt Home Assistant nach einer neuen
+Anmeldung. Die öffentlichen Events laufen in der Zeit weiter.
+
+Eine Anmeldung mit Passwort beim selben Konto an anderer Stelle kann das Token
+ungültig machen (beobachtet mit einem Skript, das sich jede Nacht anmeldet).
+Home Assistant merkt das spätestens nach dem nächsten Neustart. Mit *Passwort
+speichern* meldet es sich dann selbst neu an. Das Passwort liegt
+unverschlüsselt in der Home-Assistant-Konfiguration (`.storage`) und ist Teil
+der Backups. In der Diagnose ist es geschwärzt. Nachträglich speichern oder
+entfernen geht über *Neu konfigurieren* im Menü des Eintrags.
+
+Unter *Konfigurieren* lassen
 sich das Aktualisierungsintervall in Stunden (Standard und Minimum 12 Stunden,
 höchstens 168) und die Länderseite ändern. Das Backend wird höchstens zweimal
 am Tag abgefragt, Änderungsmeldungen können also bis zu 12 Stunden nach der

@@ -27,6 +27,7 @@ from custom_components.mammutmarsch.const import (
     API_BASE,
     CONF_LOCALE,
     CONF_REFRESH_TOKEN,
+    CONF_STORE_PASSWORD,
     CONF_UPDATE_HOURS,
     CONF_USER_ID,
     DOMAIN,
@@ -72,7 +73,7 @@ def _mock_groups(aioclient_mock: AiohttpClientMocker) -> None:
     aioclient_mock.get(f"{API_BASE}/tickets/9001/starting-groups", status=404, text="not found")
 
 
-def _login_entry(hass: HomeAssistant) -> MockConfigEntry:
+def _login_entry(hass: HomeAssistant, **extra) -> MockConfigEntry:
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id="4711",
@@ -82,10 +83,19 @@ def _login_entry(hass: HomeAssistant) -> MockConfigEntry:
             CONF_USER_ID: 4711,
             CONF_REFRESH_TOKEN: "rt-1",
             CONF_LOCALE: "de",
+            **extra,
         },
     )
     entry.add_to_hass(hass)
     return entry
+
+
+def _calls(aioclient_mock: AiohttpClientMocker, url: str) -> list:
+    return [c for c in aioclient_mock.mock_calls if str(c[1]) == url]
+
+
+def _reauth_flows(hass: HomeAssistant) -> list:
+    return [f for f in hass.config_entries.flow.async_progress() if f["context"]["source"] == "reauth"]
 
 
 @pytest.fixture(autouse=True)
@@ -464,3 +474,191 @@ async def test_password_masked_in_reauth_form(hass: HomeAssistant) -> None:
     result = await entry.start_reauth_flow(hass)
     assert result["step_id"] == "reauth_confirm"
     _assert_password_masked(result)
+
+
+async def test_password_stored_only_on_request(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    _mock_public(aioclient_mock)
+    aioclient_mock.post(LOGIN_URL, json=_session("at-1", "rt-1"))
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    store = next(k for k in result["data_schema"].schema if str(k) == CONF_STORE_PASSWORD)
+    assert store.default() is False
+    with patch("custom_components.mammutmarsch.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {
+                CONF_EMAIL: "erika@example.com",
+                CONF_PASSWORD: "secret",
+                CONF_STORE_PASSWORD: True,
+                CONF_LOCALE: "de",
+            },
+        )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_PASSWORD] == "secret"
+    assert CONF_STORE_PASSWORD not in result["data"]
+
+
+async def test_stored_password_replaces_rejected_token(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """A login elsewhere invalidated the refresh token: sign in again silently."""
+    _mock_public(aioclient_mock)
+    aioclient_mock.post(REFRESH_URL, status=401, json={"error": "invalid"})
+    aioclient_mock.post(LOGIN_URL, json=_session("at-7", "rt-7"))
+    aioclient_mock.get(UPCOMING_URL, json=load("tickets_upcoming.json"))
+    aioclient_mock.get(PAST_URL, json=load("tickets_past.json"))
+    _mock_groups(aioclient_mock)
+    entry = _login_entry(hass, **{CONF_PASSWORD: "secret"})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert hass.states.get("sensor.mammutmarsch_registrations").state == "4"
+    assert entry.runtime_data.data.errors == {}
+    assert _reauth_flows(hass) == []
+    assert len(_calls(aioclient_mock, REFRESH_URL)) == 1
+    logins = _calls(aioclient_mock, LOGIN_URL)
+    assert [c[2] for c in logins] == [{"email": "erika@example.com", "password": "secret"}]
+    assert _calls(aioclient_mock, UPCOMING_URL)[0][3]["Authorization"] == "Bearer at-7"
+    # New token stored, password kept for the next time.
+    assert entry.data[CONF_REFRESH_TOKEN] == "rt-7"
+    assert entry.data[CONF_PASSWORD] == "secret"
+
+
+async def test_valid_token_does_not_use_password(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    _mock_public(aioclient_mock)
+    _mock_login(aioclient_mock)
+    aioclient_mock.post(LOGIN_URL, json=_session("at-7", "rt-7"))
+    entry = _login_entry(hass, **{CONF_PASSWORD: "secret"})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _calls(aioclient_mock, LOGIN_URL) == []
+    assert entry.data[CONF_REFRESH_TOKEN] == "rt-2"
+    assert entry.data[CONF_PASSWORD] == "secret"
+
+
+async def test_backend_error_does_not_use_password(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Only a rejected token triggers a login, not an unreachable backend."""
+    _mock_public(aioclient_mock)
+    aioclient_mock.post(REFRESH_URL, status=503, text="down")
+    aioclient_mock.post(LOGIN_URL, json=_session("at-7", "rt-7"))
+    entry = _login_entry(hass, **{CONF_PASSWORD: "secret"})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert _calls(aioclient_mock, LOGIN_URL) == []
+    assert _reauth_flows(hass) == []
+    assert entry.runtime_data.data.errors == {"tickets": "HTTP 503 for /users/refresh-token"}
+
+
+@pytest.mark.parametrize("status", [400, 401])
+async def test_rejected_password_asks_once_and_leaks_nothing(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog, status: int
+) -> None:
+    from custom_components.mammutmarsch.diagnostics import async_get_config_entry_diagnostics
+
+    _mock_public(aioclient_mock)
+    aioclient_mock.post(REFRESH_URL, status=401, json={"error": "invalid"})
+    aioclient_mock.post(LOGIN_URL, status=status, text="bad login: s3cr3t-old")
+    entry = _login_entry(hass, **{CONF_PASSWORD: "s3cr3t-old"})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert len(_calls(aioclient_mock, LOGIN_URL)) == 1
+    assert len(_reauth_flows(hass)) == 1
+    assert "login rejected" in caplog.text
+    assert "s3cr3t-old" not in str(entry.runtime_data.data.errors)
+    assert "s3cr3t-old" not in str(await async_get_config_entry_diagnostics(hass, entry))
+    # The mocker of the test framework is the only one allowed to know it.
+    assert not any("s3cr3t-old" in r.getMessage() for r in caplog.records if "mammutmarsch" in r.name)
+
+
+async def test_unknown_tickets_are_unavailable_not_zero(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory, caplog
+) -> None:
+    ticket_entities = (
+        "sensor.mammutmarsch_registrations",
+        "sensor.mammutmarsch_next_own_march",
+        "sensor.mammutmarsch_days_until_next_march",
+        "sensor.mammutmarsch_last_finish_time",
+        "calendar.mammutmarsch_my_marches",
+    )
+    _mock_public(aioclient_mock)
+    aioclient_mock.post(REFRESH_URL, status=401, json={"error": "invalid"})
+    entry = _login_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert {hass.states.get(e).state for e in ticket_entities} == {"unavailable"}
+    assert hass.states.get("sensor.mammutmarsch_number_of_events").state == "9"
+
+    async def _next_poll() -> None:
+        freezer.tick(timedelta(hours=13))
+        async_fire_time_changed(hass, dt_util.utcnow())
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    # Still unknown after a second failed poll, warned only once.
+    await _next_poll()
+    assert hass.states.get("sensor.mammutmarsch_registrations").state == "unavailable"
+    assert caplog.text.count("login rejected") == 1
+
+    # Known once, later failures keep the last values.
+    aioclient_mock.clear_requests()
+    _mock_public(aioclient_mock)
+    _mock_login(aioclient_mock)
+    await _next_poll()
+    assert hass.states.get("sensor.mammutmarsch_registrations").state == "4"
+    aioclient_mock.clear_requests()
+    _mock_public(aioclient_mock)
+    aioclient_mock.get(UPCOMING_URL, status=401)
+    aioclient_mock.post(REFRESH_URL, status=401, json={"error": "invalid"})
+    await _next_poll()
+    assert "tickets" in entry.runtime_data.data.errors
+    assert hass.states.get("sensor.mammutmarsch_registrations").state == "4"
+
+
+@pytest.mark.parametrize("source", ["reauth", "reconfigure"])
+@pytest.mark.parametrize("store", [True, False])
+async def test_sign_in_again_stores_or_removes_password(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, source: str, store: bool
+) -> None:
+    _mock_public(aioclient_mock)
+    _mock_login(aioclient_mock, refresh_to="rt-10")
+    aioclient_mock.post(LOGIN_URL, json=_session("at-9", "rt-9"))
+    entry = _login_entry(hass, **({} if store else {CONF_PASSWORD: "old"}))
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+    # Home Assistant warns if a flow reloads an entry that has update listeners.
+    assert not entry.update_listeners
+
+    if source == "reauth":
+        result = await entry.start_reauth_flow(hass)
+    else:
+        result = await entry.start_reconfigure_flow(hass)
+    _assert_password_masked(result)
+    field = next(k for k in result["data_schema"].schema if str(k) == CONF_STORE_PASSWORD)
+    assert field.default() is (not store)  # shows the current setting
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_PASSWORD: "new", CONF_STORE_PASSWORD: store}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == f"{source}_successful"
+    await hass.async_block_till_done()
+    assert entry.data.get(CONF_PASSWORD) == ("new" if store else None)
+    # Reloaded: a new coordinator used the new token.
+    assert entry.runtime_data is not coordinator
+    assert _calls(aioclient_mock, REFRESH_URL)[-1][2] == {"refreshToken": "rt-9"}
+
+
+async def test_reconfigure_without_account(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="public", data={CONF_LOCALE: "de"})
+    entry.add_to_hass(hass)
+    result = await entry.start_reconfigure_flow(hass)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "no_account"
