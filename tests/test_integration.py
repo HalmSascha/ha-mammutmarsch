@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import copy
+import logging
 from datetime import timedelta
 from unittest.mock import patch
 
+import aiohttp
 import pytest
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant import config_entries
@@ -23,6 +25,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
+from custom_components.mammutmarsch.api import MammutError
 from custom_components.mammutmarsch.const import (
     API_BASE,
     CONF_LOCALE,
@@ -662,3 +665,78 @@ async def test_reconfigure_without_account(
     result = await entry.start_reconfigure_flow(hass)
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "no_account"
+
+
+async def test_diagnostics_without_ticket_ids(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    from custom_components.mammutmarsch.diagnostics import async_get_config_entry_diagnostics
+
+    _mock_public(aioclient_mock)
+    _mock_login(aioclient_mock)
+    entry = _login_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    # Positive control: tickets are linked to events in the loaded data.
+    ids = {e.ticket.id for e in entry.runtime_data.data.events if e.ticket}
+    assert 9000 in ids
+
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert len(diag["events"]) == 9
+    assert all("ticket" not in event for event in diag["events"])
+    assert diag["tickets"]
+    assert not [i for i in ids if str(i) in str(diag)]
+
+
+@pytest.mark.parametrize(
+    ("failure", "reason"),
+    [
+        ({"status": 500, "text": "ticket 9000 of erika@example.com"}, "HTTP 500"),
+        # aiohttp puts the full URL into the text of some errors.
+        ({"exc": aiohttp.InvalidURL(f"{API_BASE}/tickets/9000/starting-groups")}, "InvalidURL"),
+        ({"exc": TimeoutError()}, "TimeoutError"),
+    ],
+)
+async def test_errors_without_ids_and_server_text(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog, failure: dict, reason: str
+) -> None:
+    from custom_components.mammutmarsch.diagnostics import async_get_config_entry_diagnostics
+
+    caplog.set_level(logging.DEBUG, logger="custom_components.mammutmarsch")
+    _mock_public(aioclient_mock)
+    # The first matching mock wins, so these override the working endpoints.
+    aioclient_mock.get(f"{API_BASE}/tickets/9000/starting-groups", **failure)
+    aioclient_mock.get(PAST_URL, **failure)
+    _mock_login(aioclient_mock)
+    entry = _login_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    client = entry.runtime_data.client
+    with pytest.raises(MammutError) as err:
+        await client.async_get_ticket_starting_groups(9000)
+    assert reason in str(err.value)
+    assert "9000" not in str(err.value)
+
+    diag = await async_get_config_entry_diagnostics(hass, entry)
+    assert reason in diag["errors"]["tickets"]
+    own_log = [r.getMessage() for r in caplog.records if r.name.startswith("custom_components.mammutmarsch")]
+    assert any("Ticket request failed" in line for line in own_log)
+    for text in (str(diag["errors"]), *own_log):
+        assert "9000" not in text
+        assert "erika@example.com" not in text
+
+
+async def test_ticket_id_not_in_log(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog
+) -> None:
+    caplog.set_level(logging.DEBUG, logger="custom_components.mammutmarsch")
+    _mock_public(aioclient_mock)
+    aioclient_mock.get(f"{API_BASE}/tickets/9000/starting-groups", status=404, text="ticket 9000")
+    _mock_login(aioclient_mock)
+    entry = _login_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    own_log = [r.getMessage() for r in caplog.records if r.name.startswith("custom_components.mammutmarsch")]
+    assert any("Starting groups" in line for line in own_log)
+    assert not [line for line in own_log if "9000" in line]

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -37,6 +38,9 @@ async def _request(
     token: str | None = None,
     json: dict[str, Any] | None = None,
 ) -> Any:
+    # Error texts end up in the log and in diagnostics. Ids in the path, answers
+    # of the server and the text of aiohttp errors (can hold the URL) stay out.
+    endpoint = re.sub(r"/\d+(?=/|$)", "/<id>", path.split("?")[0])
     try:
         async with session.request(
             method,
@@ -46,15 +50,12 @@ async def _request(
             timeout=TIMEOUT,
         ) as resp:
             if resp.status in (401, 403):
-                raise MammutAuthError(f"HTTP {resp.status} for {path}")
+                raise MammutAuthError(f"HTTP {resp.status} for {endpoint}")
             if resp.status >= 400:
-                # Error texts end up in the log and in diagnostics. Answers of
-                # the login endpoints stay out, they could repeat the input.
-                detail = "" if path.startswith("/users/") else f": {(await resp.text())[:200]}"
-                raise MammutError(f"HTTP {resp.status} for {path}{detail}")
+                raise MammutError(f"HTTP {resp.status} for {endpoint}")
             return await resp.json(content_type=None)
     except (aiohttp.ClientError, asyncio.TimeoutError) as err:
-        raise MammutError(f"{path}: {err}") from err
+        raise MammutError(f"{type(err).__name__} for {endpoint}") from err
 
 
 def _session_tokens(payload: Any) -> tuple[str, str]:

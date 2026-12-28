@@ -23,8 +23,11 @@ async def async_get_config_entry_diagnostics(
         "has_login": data.has_login,
         "updated": data.updated.isoformat(),
         "event_count": len(data.events),
-        # Public data from mammutmarsch.de, safe to share.
-        "events": [e.as_dict() for e in data.events],
+        # Public data from mammutmarsch.de, safe to share. The linked ticket is
+        # not public and stays out.
+        "events": [
+            {k: v for k, v in e.as_dict().items() if k != "ticket"} for e in data.events
+        ],
         # Only the shape of the user's tickets, no ids.
         "tickets": [
             {

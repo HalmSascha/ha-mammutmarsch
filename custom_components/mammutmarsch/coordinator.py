@@ -172,7 +172,7 @@ class MammutCoordinator(DataUpdateCoordinator[MammutData]):
                     payload = await self.client.async_get_ticket_starting_groups(event.ticket.id)
                     derived = start_times_from_groups(payload, event.ticket.distance_label)
                 except MammutError as err:
-                    _LOGGER.debug("Starting groups for ticket %s failed: %s", event.ticket.id, err)
+                    _LOGGER.debug("Starting groups for %s failed: %s", event.name, err)
             if derived is None:
                 old = previous.get(event.id)
                 if old is not None and old.source == "starting_groups":
