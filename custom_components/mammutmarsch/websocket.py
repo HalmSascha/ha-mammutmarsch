@@ -40,7 +40,8 @@ def ws_get_data(
     # Prefer an entry with login: it has the same events plus tickets.
     entries.sort(key=lambda e: not e.runtime_data.client.has_login)
     entry = entries[0]
+    # No entry title here: it contains the account e-mail, and any signed-in
+    # user can call this command.
     connection.send_result(
-        msg["id"],
-        {"entry_id": entry.entry_id, "title": entry.title, **entry.runtime_data.data.as_dict()},
+        msg["id"], {"entry_id": entry.entry_id, **entry.runtime_data.data.as_dict()}
     )

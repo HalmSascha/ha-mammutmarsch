@@ -91,7 +91,18 @@ alle Events als entfernt zu melden.
 
 ## Installation
 
-### HACS (benutzerdefiniertes Repository)
+### Über HACS (empfohlen)
+
+Die Integration ist im offiziellen HACS-Standardkatalog gelistet:
+
+1. HACS öffnen und nach „Mammutmarsch“ suchen
+2. „Mammutmarsch“ öffnen und herunterladen
+3. Home Assistant neu starten
+
+### Über HACS als benutzerdefiniertes Repository (Ausweichweg)
+
+Falls die Suche die Integration nicht findet, als benutzerdefiniertes
+Repository hinzufügen:
 
 1. HACS → Menü (⋮) → Benutzerdefinierte Repositories
 2. URL `https://github.com/HalmSascha/ha-mammutmarsch`, Typ *Integration*

@@ -92,7 +92,17 @@ reporting every event as removed.
 
 ## Installation
 
-### HACS (custom repository)
+### Via HACS (recommended)
+
+The integration is listed in the official HACS default store:
+
+1. Open HACS and search for "Mammutmarsch"
+2. Open "Mammutmarsch" and select Download
+3. Restart Home Assistant
+
+### Via HACS as a custom repository (fallback)
+
+If the search does not find the integration, add it as a custom repository:
 
 1. HACS → menu (⋮) → Custom repositories
 2. URL `https://github.com/HalmSascha/ha-mammutmarsch`, type *Integration*

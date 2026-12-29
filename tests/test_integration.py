@@ -356,6 +356,8 @@ async def test_websocket_and_calendar(
     assert mannheim["start_times_complete"] is True
     assert {r["finish_time"] for r in result["results"]} == {"5:35", "6:00", "2:38", None}
     assert "refresh_token" not in str(result)
+    # Any signed-in user can call this; the entry title contains the e-mail.
+    assert "erika@example.com" not in str(result)
 
     events = await hass.services.async_call(
         "calendar",
