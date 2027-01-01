@@ -162,6 +162,30 @@ compact: false       # ein kurzer Eintrag pro Event, für kleine Dashboard-Kache
 
 Alle Optionen gibt es auch im visuellen Editor.
 
+### Ticket mit QR-Code
+
+Die Karte `custom:mammutmarsch-ticket-card` zeigt den QR-Code deines nächsten
+Tickets für den Check-in. Sie braucht die Anmeldung und hat keine Optionen:
+
+```yaml
+type: custom:mammutmarsch-ticket-card
+```
+
+Antippen öffnet den Code bildschirmfüllend auf weißem Grund, mit Name, Datum,
+Startgruppe und Ticketnummer. Am Eventtag bleibt das Ticket bis Mitternacht
+stehen, danach folgt das nächste. Hast du mehrere Tickets für denselben Tag,
+erscheinen alle.
+
+- Der Code enthält denselben Text wie der auf dem Ticket-PDF,
+  `ticket/<Ticket-ID>` (im Januar 2027 mit fünf PDFs verglichen). Er entsteht
+  in deinem Browser, nichts geht an einen anderen Dienst. An einem echten
+  Check-in wurde er noch nicht gescannt, nimm das PDF also als Reserve mit.
+- Home Assistant muss beim Check-in erreichbar sein, zum Beispiel mit der App
+  über Mobilfunk. Ein Screenshot funktioniert ohne Verbindung.
+- Behandle den Code wie das Ticket selbst. Jeder angemeldete Benutzer deines
+  Home Assistant kann die Ticketdaten lesen, daran ändert auch das Ausblenden
+  der Karte nichts.
+
 ## KI-unterstützte Entwicklung
 
 Diese Integration ist mit KI-Unterstützung entstanden (Claude / Claude Code von

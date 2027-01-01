@@ -355,6 +355,9 @@ async def test_websocket_and_calendar(
     assert mannheim["ticket"]["starting_group"] == "30KM: Startgruppe 21"
     assert mannheim["start_times_complete"] is True
     assert {r["finish_time"] for r in result["results"]} == {"5:35", "6:00", "2:38", None}
+    # The ticket card needs the id and every upcoming ticket.
+    assert len(result["tickets"]) == 4
+    assert all(isinstance(t["id"], int) and t["date"] for t in result["tickets"])
     assert "refresh_token" not in str(result)
     # Any signed-in user can call this; the entry title contains the e-mail.
     assert "erika@example.com" not in str(result)
@@ -742,3 +745,23 @@ async def test_ticket_id_not_in_log(
     own_log = [r.getMessage() for r in caplog.records if r.name.startswith("custom_components.mammutmarsch")]
     assert any("Starting groups" in line for line in own_log)
     assert not [line for line in own_log if "9000" in line]
+
+
+async def test_cards_are_served(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, hass_client_no_auth
+) -> None:
+    from custom_components.mammutmarsch.const import CARDS
+
+    _mock_public(aioclient_mock)
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="public", data={CONF_LOCALE: "de"})
+    entry.add_to_hass(hass)
+    hass.config.components.add("frontend")
+    with patch("custom_components.mammutmarsch.add_extra_js_url") as add_url:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+    urls = [call.args[1] for call in add_url.call_args_list]
+    assert urls == [f"/{DOMAIN}/{name}?v={version}" for name, version in CARDS.items()]
+    client = await hass_client_no_auth()
+    for url, name in zip(urls, CARDS, strict=True):
+        response = await client.get(url)
+        assert response.status == 200
+        assert f'customElements.define("{name.removesuffix(".js")}"' in await response.text()

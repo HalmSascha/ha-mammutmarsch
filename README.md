@@ -160,6 +160,29 @@ compact: false       # one short entry per event, for small dashboard tiles
 
 All options are also available in the visual editor.
 
+### Ticket with QR code
+
+The card `custom:mammutmarsch-ticket-card` shows the QR code of your next
+ticket for the check-in. It needs the login and has no options:
+
+```yaml
+type: custom:mammutmarsch-ticket-card
+```
+
+A tap opens the code full screen on a white background with name, date,
+starting group and ticket number. On the day of the event the ticket stays
+until midnight, then the next one follows. If you have several tickets for the
+same day, all of them are shown.
+
+- The code contains the same text as the one on the ticket PDF,
+  `ticket/<ticket id>` (compared with five PDFs in January 2027). It is drawn
+  in your browser, nothing is sent to another service. It has not been
+  scanned at a real check-in yet, so keep the PDF as a fallback.
+- Home Assistant must be reachable at the check-in, for example with the app
+  over mobile data. A screenshot works without a connection.
+- Treat the code like the ticket itself. Every signed-in user of your Home
+  Assistant can read the ticket data, hiding the card does not change that.
+
 ## AI-Assisted Development
 
 This integration was developed with the help of AI (Claude / Claude Code by

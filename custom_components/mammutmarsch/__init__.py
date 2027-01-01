@@ -15,9 +15,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .api import MammutClient
 from .const import (
-    CARD_FILENAME,
-    CARD_URL_PATH,
-    CARD_VERSION,
+    CARDS,
     CONF_LOCALE,
     CONF_REFRESH_TOKEN,
     DEFAULT_LOCALE,
@@ -36,14 +34,15 @@ type MammutConfigEntry = ConfigEntry[MammutCoordinator]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Serve the Lovelace card and register the websocket command once."""
-    js_path = Path(__file__).parent / "www" / CARD_FILENAME
+    """Serve the Lovelace cards and register the websocket command once."""
+    www = Path(__file__).parent / "www"
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(CARD_URL_PATH, str(js_path), True)]
+        [StaticPathConfig(f"/{DOMAIN}/{name}", str(www / name), True) for name in CARDS]
     )
     if "frontend" in hass.config.components:
-        # Loads the card on every dashboard, no manual resource entry needed.
-        add_extra_js_url(hass, f"{CARD_URL_PATH}?v={CARD_VERSION}")
+        # Loads the cards on every dashboard, no manual resource entry needed.
+        for name, version in CARDS.items():
+            add_extra_js_url(hass, f"/{DOMAIN}/{name}?v={version}")
     async_register_websocket(hass)
     return True
 

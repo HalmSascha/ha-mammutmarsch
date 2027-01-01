@@ -30,6 +30,9 @@ MAX_UPDATE_HOURS = 168
 
 EVENT_CHANGED = f"{DOMAIN}_changed"
 
-CARD_FILENAME = "mammutmarsch-card.js"
-CARD_URL_PATH = f"/{DOMAIN}/{CARD_FILENAME}"
-CARD_VERSION = "5"  # bump whenever the card changes, busts the frontend cache
+# Lovelace cards in www/: file name and version. Bump the version whenever the
+# card changes, it busts the frontend cache.
+CARDS = {
+    "mammutmarsch-card.js": "5",
+    "mammutmarsch-ticket-card.js": "1",
+}
